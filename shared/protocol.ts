@@ -53,8 +53,11 @@ export interface Backup {
   /** Milliseconds since 1970. */
   at: number;
   files: { path: string; content: string }[];
+  /** Saves replace their oldest; without a kind it is a named backup, kept until deleted. */
+  kind?: "save" | "auto";
 }
 
+/** Named backups only. */
 export const MAX_BACKUPS = 20;
 
 export interface RunStatus {

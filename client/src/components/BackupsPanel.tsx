@@ -35,7 +35,7 @@ export function BackupsPanel({ session }: { session: RoomSession }) {
       <ul>
         {backups.map(([id, backup]) => <BackupRow key={id} id={id} backup={backup} session={session} me={me} />)}
         {!backups.length && (
-          <li className="empty">A backup is a separate copy of every file. You can run it, download it or go back to it later.</li>
+          <li className="empty">Nothing saved yet. Press Ctrl+S to save a copy of every file. You can run it, download it or go back to it later.</li>
         )}
       </ul>
     </div>

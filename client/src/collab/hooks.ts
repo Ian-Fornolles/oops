@@ -2,6 +2,7 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import * as Y from "yjs";
 import { findMainClass } from "../../../shared/java.ts";
 import type { Backup } from "../../../shared/protocol.ts";
+import { autosave, hasUnsavedChanges, newestBackup } from "./backups.ts";
 import { listPeers, type Peer } from "./presence.ts";
 import type { RoomSession } from "./session.ts";
 
@@ -44,6 +45,48 @@ export function useBackups(session: RoomSession): [string, Backup][] {
     return () => session.backups.unobserve(read);
   }, [session]);
   return backups;
+}
+
+const AUTOSAVE_MS = 5 * 60_000;
+
+/** Time of the newest save and whether anything changed since. Also autosaves while people edit. */
+export function useSaves(session: RoomSession, synced: boolean): { at: number | null; unsaved: boolean } {
+  const [saves, setSaves] = useState<{ at: number | null; unsaved: boolean }>({ at: null, unsaved: false });
+  useEffect(() => {
+    if (!synced) return;
+    let timer = 0;
+    let edited = false;
+    let since = Date.now();
+    const read = () => setSaves({ at: newestBackup(session)?.at ?? null, unsaved: hasUnsavedChanges(session) });
+    const onBackup = () => {
+      since = Date.now();
+      read();
+    };
+    const onEdit = () => {
+      edited = true;
+      clearTimeout(timer);
+      timer = window.setTimeout(read, 400);
+    };
+    const autosaver = window.setInterval(() => {
+      if (!edited || Date.now() - since < AUTOSAVE_MS) return;
+      // One browser does it for the whole room.
+      const peers = listPeers(session.awareness);
+      if (peers.some((peer) => peer.clientId < session.doc.clientID)) return;
+      edited = false;
+      since = Date.now();
+      autosave(session, peers[0].name);
+    }, 10_000);
+    read();
+    session.files.observeDeep(onEdit);
+    session.backups.observe(onBackup);
+    return () => {
+      clearTimeout(timer);
+      clearInterval(autosaver);
+      session.files.unobserveDeep(onEdit);
+      session.backups.unobserve(onBackup);
+    };
+  }, [session, synced]);
+  return saves;
 }
 
 /** Runnable classes by file id, recomputed shortly after edits settle. */

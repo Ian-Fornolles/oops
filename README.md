@@ -132,9 +132,17 @@ What a CRDT does **not** solve:
 
 Suggestions are worked out in each browser, so they cost the server nothing. `client/src/java/complete.ts` reads the project's files and an index of common Java 21 packages (`jdk.json`). It knows variables, types, generics and other files' classes, but it is not a compiler: complex expressions may get no suggestions, and errors still appear only when you run. Rebuild the index with `java client/tools/GenerateApiIndex.java 21 client/src/java/jdk.json`.
 
-### Backups
+### Saves and backups
 
-A backup is a copy of every file, kept in the room's shared document but apart from the live files. Running one never touches the live files or their error markers. Restoring one backs up the current files first. A room keeps 20. Backups live in the room, so download the ones that matter.
+Typing is shared at once and kept on the server and in each browser. On top of that, a room keeps copies of every file to go back to, stored in its shared document apart from the live files:
+
+- **Saves**, from the Save button or Ctrl+S. The newest 12 are kept.
+- **Autosaves**, every 5 minutes while people edit, made by one browser for the whole room. The newest 8 are kept.
+- **Named backups**, from the Backups tab. Up to 20, kept until someone deletes them.
+
+Running a copy never touches the live files or their error markers. Restoring one saves the current files first. All of these live in the room, so download the ones that matter.
+
+The start page lists rooms opened in that browser. If the server has lost a room, opening it from there still offers the browser's copy as a download.
 
 ### The sandbox
 

@@ -1,14 +1,18 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import type { Problem } from "../../../shared/protocol.ts";
-import { useFiles, useMainClasses, usePeers, useRoomState, type FileEntry } from "../collab/hooks.ts";
-import { randomColor, type Peer } from "../collab/presence.ts";
+import { currentFiles, downloadZip, saveNow } from "../collab/backups.ts";
+import { useFiles, useMainClasses, usePeers, useRoomState, useSaves, type FileEntry } from "../collab/hooks.ts";
+import { listPeers, randomColor, type Peer } from "../collab/presence.ts";
 import { RoomSession } from "../collab/session.ts";
 import { CodeEditor, type RevealTarget } from "./CodeEditor.tsx";
 import { ConsolePanel } from "./ConsolePanel.tsx";
 import { FileExplorer } from "./FileExplorer.tsx";
-import { CloseIcon, PlayIcon, StopIcon } from "./icons.tsx";
+import { CloseIcon, PlayIcon, SaveIcon, StopIcon } from "./icons.tsx";
 import { useResize } from "./useResize.ts";
 import { Logo } from "./Logo.tsx";
+import { SoundToggle } from "./SoundToggle.tsx";
+import { rememberRoom } from "../recentRooms.ts";
+import { play } from "../sounds.ts";
 
 export default function Workspace({ roomId, name, onLeave }: { roomId: string; name: string; onLeave(): void }) {
   const [session, setSession] = useState<RoomSession | null>(null);
@@ -69,15 +73,31 @@ function Ide({ session, onLeave }: { session: RoomSession; onLeave(): void }) {
   const run = () => {
     if (target && online && !running) session.control({ type: "run", mainClass: target });
   };
-  const latestRun = useRef(run);
-  useEffect(() => void (latestRun.current = run));
+  const saves = useSaves(session, room.synced);
+  const save = () => {
+    if (!room.synced) return;
+    const problem = saveNow(session, listPeers(session.awareness)[0].name);
+    session.notify(problem);
+    if (problem) return;
+    play("save");
+    // Asks the browser not to clear this site's copy of the code when space runs low.
+    void navigator.storage?.persist?.().catch(() => {});
+  };
+  useEffect(() => {
+    if (room.synced) rememberRoom(session.roomId, files.map((f) => f.path));
+  }, [room.synced, session, files]);
+
+  const latest = useRef({ run, save });
+  useEffect(() => void (latest.current = { run, save }));
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      // Every edit is already saved; just keep the browser's save dialog away.
-      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "s") event.preventDefault();
+      if ((event.ctrlKey || event.metaKey) && !event.altKey && event.key.toLowerCase() === "s") {
+        event.preventDefault(); // the browser would save the web page
+        if (!event.repeat) latest.current.save();
+      }
       if (event.ctrlKey && event.key === "F11") {
         event.preventDefault();
-        latestRun.current();
+        latest.current.run();
       }
     };
     window.addEventListener("keydown", onKey);
@@ -94,16 +114,27 @@ function Ide({ session, onLeave }: { session: RoomSession; onLeave(): void }) {
   const [explorerWidth, explorerHandle] = useResize("x", { initial: 230, min: 150, max: 480 });
   const [consoleHeight, consoleHandle] = useResize("y", { initial: 230, min: 90, max: 600 });
 
+  // This browser may still hold the code when the server does not.
+  const rescue = files.length > 0 && (
+    <button onClick={() => void downloadZip("java-project", currentFiles(session))}>Download the copy in this browser</button>
+  );
   if (room.fatal) {
     return (
       <main className="full-message">
         <p>{room.fatal}</p>
+        {rescue}
         <button onClick={onLeave}>Go to the start page</button>
       </main>
     );
   }
   if (!room.synced) {
-    return <p className="full-message">{room.connection === "offline" ? "Cannot reach the server. Trying again…" : "Joining room…"}</p>;
+    if (room.connection !== "offline") return <p className="full-message">Joining room…</p>;
+    return (
+      <main className="full-message">
+        <p>Cannot reach the server. Trying again…</p>
+        {rescue}
+      </main>
+    );
   }
 
   return (
@@ -123,7 +154,15 @@ function Ide({ session, onLeave }: { session: RoomSession; onLeave(): void }) {
             {runnable.map((name) => <option key={name}>{name}</option>)}
           </select>
         </div>
+        <button
+          className={saves.unsaved ? "save unsaved" : "save"}
+          title="Save a copy of every file you can go back to (Ctrl+S). Find them under Backups."
+          onClick={save}
+        >
+          <SaveIcon /> {saves.unsaved || saves.at === null ? "Save" : "Saved"}
+        </button>
         <People peers={peers} files={files} />
+        <SoundToggle />
         <CopyLink />
       </header>
 
@@ -154,12 +193,21 @@ function Ide({ session, onLeave }: { session: RoomSession; onLeave(): void }) {
             Runs are not sandboxed
           </span>
         )}
+        <span title="Typing is always shared and kept as you go. A save is a copy you can go back to. One is also made every 5 minutes while people edit.">
+          {saves.at === null ? "No saves yet" : `Last save ${savedAt(saves.at)}`}
+        </span>
         {activeId && <span className="position">Ln {cursor.line}, Col {cursor.column}</span>}
       </footer>
       {room.notice && <Toast key={room.notice} message={room.notice} onDone={() => session.notify(null)} />}
     </div>
   );
 }
+
+const savedAt = (at: number) => {
+  const date = new Date(at);
+  const isToday = date.toDateString() === new Date().toDateString();
+  return date.toLocaleString(undefined, { ...(!isToday && { day: "numeric", month: "short" }), hour: "numeric", minute: "2-digit" });
+};
 
 interface TabsProps {
   files: FileEntry[];

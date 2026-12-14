@@ -13,3 +13,6 @@ export const TrashIcon = icon(<path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.5 8.5h
 export const PlayIcon = icon(<path d="M5 3.2v9.6L12.5 8 5 3.2Z" fill="currentColor" />);
 export const StopIcon = icon(<rect x="4" y="4" width="8" height="8" rx="1" fill="currentColor" />);
 export const JavaIcon = icon(<path d="M9.5 4v5.2a2 2 0 0 1-4 0" stroke="var(--accent)" strokeWidth="1.8" />);
+export const SaveIcon = icon(<path d="M3 3h8l2 2v8H3V3ZM5 3v4h5V3M5 13v-3h6v3" />);
+export const SoundOnIcon = icon(<path d="M2 6h2l4-3v10L4 10H2V6ZM11 6v4M14 4v8" />);
+export const SoundOffIcon = icon(<path d="M2 6h2l4-3v10L4 10H2V6ZM11 6l4 4M15 6l-4 4" />);

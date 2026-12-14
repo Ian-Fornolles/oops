@@ -1,5 +1,8 @@
 import { useEffect, useState, type FormEvent } from "react";
+import { forgetRoom, recentRooms } from "../recentRooms.ts";
+import { CloseIcon } from "./icons.tsx";
 import { Logo } from "./Logo.tsx";
+import { SoundToggle } from "./SoundToggle.tsx";
 
 const ROOM_IN_TEXT = /(?:^|\/r\/)([0-9a-f]{20}(?:[0-9a-f]{20})?)\/?$/;
 const CODE = "oops.code";
@@ -30,6 +33,7 @@ export function Landing({ savedName, onEnter }: { savedName: string; onEnter(roo
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [needsCode, setNeedsCode] = useState(false);
+  const [rooms, setRooms] = useState(recentRooms);
   const [code, setCode] = useState(() => localStorage.getItem(CODE) ?? "");
 
   useEffect(() => {
@@ -62,7 +66,7 @@ export function Landing({ savedName, onEnter }: { savedName: string; onEnter(roo
   return (
     <main className="landing">
       <div className="card">
-        <h1><Logo /></h1>
+        <div className="card-top"><h1><Logo /></h1><SoundToggle /></div>
         <p className="lead">Write, compile and run Java together in one shared workspace.</p>
         <NameField value={name} onChange={setName} />
         {needsCode && (
@@ -81,6 +85,25 @@ export function Landing({ savedName, onEnter }: { savedName: string; onEnter(roo
           </label>
           <button disabled={busy || !link.trim()}>Join</button>
         </form>
+        {rooms.length > 0 && (
+          <section className="recent" aria-labelledby="recent">
+            <h2 id="recent">Your recent rooms</h2>
+            <ul>
+              {rooms.map((room) => (
+                <li key={room.id}>
+                  {/* Not checked with the server first: if the room is gone, this browser's copy can still be downloaded there. */}
+                  <button disabled={busy} onClick={() => void go(async () => room)}>
+                    <span>{room.files.join(", ") || "No files"}</span>
+                    <small>{new Date(room.at).toLocaleString(undefined, { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}</small>
+                  </button>
+                  <button className="icon" title="Remove from this list" aria-label="Remove from this list" onClick={() => setRooms(forgetRoom(room.id))}>
+                    <CloseIcon />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
         {error && <p className="error" role="alert">{error}</p>}
       </div>
     </main>

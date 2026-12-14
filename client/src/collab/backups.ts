@@ -4,6 +4,7 @@ import type { RoomSession } from "./session.ts";
 
 // Keeps a room well under the server's document limit, which counts backups too.
 const MAX_BACKUP_CHARS = 4 * 1024 * 1024;
+const KEEP = { save: 12, auto: 8 };
 
 export type SourceFile = Backup["files"][number];
 
@@ -14,15 +15,56 @@ export function currentFiles(session: RoomSession): SourceFile[] {
     .sort((a, b) => a.path.localeCompare(b.path));
 }
 
-/** Saves a copy of every file. Returns why it could not, or null. */
+export const newestBackup = (session: RoomSession): Backup | undefined =>
+  [...session.backups.values()].reduce<Backup | undefined>((newest, b) => (!newest || b.at > newest.at ? b : newest), undefined);
+
+/** Whether the files differ from the newest backup or save. */
+export function hasUnsavedChanges(session: RoomSession): boolean {
+  return JSON.stringify(currentFiles(session)) !== JSON.stringify(newestBackup(session)?.files ?? []);
+}
+
+/** Makes a named backup, kept until someone deletes it. Returns why it could not, or null. */
 export function createBackup(session: RoomSession, name: string, by: string): string | null {
+  const named = [...session.backups.values()].filter((b) => !b.kind).length;
+  if (named >= MAX_BACKUPS) return `A room keeps ${MAX_BACKUPS} named backups. Delete one first.`;
+  return store(session, name, by);
+}
+
+/** Save, as with Ctrl+S. Returns why it could not, or null. */
+export function saveNow(session: RoomSession, by: string): string | null {
+  return session.files.size && !hasUnsavedChanges(session) ? null : store(session, "Saved", by, "save");
+}
+
+export function autosave(session: RoomSession, by: string) {
+  if (session.files.size && hasUnsavedChanges(session)) store(session, "Autosave", by, "auto");
+}
+
+function store(session: RoomSession, name: string, by: string, kind?: Backup["kind"]): string | null {
   const files = currentFiles(session);
-  if (!files.length) return "There are no files to back up.";
-  if (session.backups.size >= MAX_BACKUPS) return `A room keeps ${MAX_BACKUPS} backups. Delete one first.`;
-  const backup: Backup = { name, by, at: Date.now(), files };
-  const used = [...session.backups.values()].reduce((sum, b) => sum + JSON.stringify(b).length, 0);
-  if (used + JSON.stringify(backup).length > MAX_BACKUP_CHARS) return "Backups have used up this room's space. Download and delete some first.";
-  session.backups.set(session.newId(), backup);
+  if (!files.length) return "There are no files to save.";
+  // Never older than an existing one, even if somebody's clock runs ahead.
+  const at = Math.max(Date.now(), (newestBackup(session)?.at ?? 0) + 1);
+  const backup: Backup = { name, by, at, files, ...(kind && { kind }) };
+
+  const size = (b: Backup) => b.files.reduce((sum, file) => sum + file.path.length + file.content.length, 200);
+  const replaceable = [...session.backups.entries()].filter(([, b]) => b.kind).sort(([, x], [, y]) => x.at - y.at);
+  let used = [...session.backups.values()].reduce((sum, b) => sum + size(b), size(backup));
+  const dropped: string[] = [];
+  const drop = ([id, b]: [string, Backup]) => {
+    dropped.push(id);
+    used -= size(b);
+  };
+  if (kind) {
+    const same = replaceable.filter(([, b]) => b.kind === kind);
+    same.slice(0, Math.max(0, same.length + 1 - KEEP[kind])).forEach(drop);
+  }
+  for (const entry of replaceable) if (used > MAX_BACKUP_CHARS && !dropped.includes(entry[0])) drop(entry);
+  if (used > MAX_BACKUP_CHARS) return "Backups have used up this room's space. Download and delete some first.";
+
+  session.doc.transact(() => {
+    for (const id of dropped) session.backups.delete(id);
+    session.backups.set(session.newId(), backup);
+  });
   return null;
 }
 
@@ -31,7 +73,7 @@ export function createBackup(session: RoomSession, name: string, by: string): st
  * Files with the same path are edited in place, so open tabs and cursors stay.
  */
 export function restoreBackup(session: RoomSession, backup: Backup, by: string): string | null {
-  const problem = session.files.size ? createBackup(session, `Before restoring ${backup.name}`, by) : null;
+  const problem = session.files.size ? store(session, `Before restoring ${backup.name}`, by, "save") : null;
   if (problem) return `${problem} The current files are backed up before restoring.`;
   session.doc.transact(() => {
     const wanted = new Map(backup.files.map((file) => [file.path, file.content]));
