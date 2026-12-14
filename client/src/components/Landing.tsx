@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
+import { Logo } from "./Logo.tsx";
 
 const ROOM_IN_TEXT = /(?:^|\/r\/)([0-9a-f]{20}(?:[0-9a-f]{20})?)\/?$/;
 const CODE = "oops.code";
@@ -61,7 +62,7 @@ export function Landing({ savedName, onEnter }: { savedName: string; onEnter(roo
   return (
     <main className="landing">
       <div className="card">
-        <h1>OOPs!</h1>
+        <h1><Logo /></h1>
         <p className="lead">Write, compile and run Java together in one shared workspace.</p>
         <NameField value={name} onChange={setName} />
         {needsCode && (

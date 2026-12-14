@@ -8,6 +8,7 @@ import { ConsolePanel } from "./ConsolePanel.tsx";
 import { FileExplorer } from "./FileExplorer.tsx";
 import { CloseIcon, PlayIcon, StopIcon } from "./icons.tsx";
 import { useResize } from "./useResize.ts";
+import { Logo } from "./Logo.tsx";
 
 export default function Workspace({ roomId, name, onLeave }: { roomId: string; name: string; onLeave(): void }) {
   const [session, setSession] = useState<RoomSession | null>(null);
@@ -108,7 +109,7 @@ function Ide({ session, onLeave }: { session: RoomSession; onLeave(): void }) {
   return (
     <div className="ide" style={{ "--explorer": `${explorerWidth}px`, "--console": `${consoleHeight}px` } as CSSProperties}>
       <header className="toolbar">
-        <button className="brand" title="Leave this room" onClick={onLeave}>OOPs!</button>
+        <button className="brand" title="Leave this room" onClick={onLeave}><Logo /></button>
         <div className="run-controls">
           {running ? (
             <button className="stop" disabled={!online} onClick={() => session.control({ type: "stop" })}><StopIcon /> Stop</button>

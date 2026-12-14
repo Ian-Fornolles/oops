@@ -51,6 +51,8 @@ export function createApp(runner: SandboxRunner, dataDir = config.dataDir): App 
   });
   http.use("/api", (_req, res) => void res.status(404).json({ error: "Not found" }));
   if (existsSync(config.clientDir)) {
+    // Built files have a content hash in their name, so browsers may keep them.
+    http.use("/assets", express.static(path.join(config.clientDir, "assets"), { immutable: true, maxAge: "1y" }));
     http.use(express.static(config.clientDir));
     // Client-side routes such as /r/<id>.
     http.get("/{*path}", (_req, res) => res.sendFile("index.html", { root: config.clientDir }));
