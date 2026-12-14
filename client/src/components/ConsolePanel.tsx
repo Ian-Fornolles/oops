@@ -3,6 +3,7 @@ import type { ConsoleEntry, Problem, RunOutcome, RunStatus } from "../../../shar
 import { useBackups, useRoomState } from "../collab/hooks.ts";
 import type { RoomSession } from "../collab/session.ts";
 import { BackupsPanel } from "./BackupsPanel.tsx";
+import { VisitorsPanel } from "./VisitorsPanel.tsx";
 
 const OUTCOMES: Record<RunOutcome["kind"], { label: string; tone: "good" | "bad" | "muted" }> = {
   success: { label: "Finished", tone: "good" },
@@ -30,8 +31,8 @@ function describe(run: RunStatus): { label: string; tone: string } {
 }
 
 export function ConsolePanel({ session, onOpenProblem }: { session: RoomSession; onOpenProblem(problem: Problem): void }) {
-  const { console: entries, problems, run, connection } = useRoomState(session);
-  const [tab, setTab] = useState<"console" | "problems" | "backups">("console");
+  const { console: entries, problems, run, connection, visitors } = useRoomState(session);
+  const [tab, setTab] = useState<"console" | "problems" | "backups" | "visitors">("console");
   const backups = useBackups(session);
   const status = describe(run);
 
@@ -51,6 +52,11 @@ export function ConsolePanel({ session, onOpenProblem }: { session: RoomSession;
           <button role="tab" aria-selected={tab === "backups"} onClick={() => setTab("backups")}>
             Backups{backups.length > 0 && <span className="count plain">{backups.length}</span>}
           </button>
+          {visitors && (
+            <button role="tab" aria-selected={tab === "visitors"} onClick={() => setTab("visitors")}>
+              Visitors<span className="count plain">{visitors.list.length}</span>
+            </button>
+          )}
         </div>
         <span className={`run-status ${status.tone}`} role="status">{status.label}</span>
         <button className="link" disabled={!entries.length} onClick={() => session.control({ type: "clear" })}>Clear for everyone</button>
@@ -58,6 +64,7 @@ export function ConsolePanel({ session, onOpenProblem }: { session: RoomSession;
       {tab === "console" && <Output entries={entries} />}
       {tab === "problems" && <Problems problems={problems} onOpen={onOpenProblem} />}
       {tab === "backups" && <BackupsPanel session={session} />}
+      {tab === "visitors" && visitors && <VisitorsPanel session={session} visitors={visitors.list} blocked={visitors.blocked} />}
       {run.phase === "running" && <InputLine session={session} disabled={connection !== "online"} />}
     </section>
   );

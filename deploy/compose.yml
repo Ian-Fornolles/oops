@@ -20,6 +20,11 @@ services:
     environment:
       ALLOWED_ORIGINS: https://${DOMAIN}
       ROOM_CODE: ${ROOM_CODE:?run setup.sh}
+      # Optional, from .env: Google sign-in. See deploy/RENDER.md, step 4.
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      ADMIN_EMAILS: ${ADMIN_EMAILS:-}
+      BLOCKED_EMAILS: ${BLOCKED_EMAILS:-}
+      SESSION_SECRET: ${SESSION_SECRET:-}
       TRUST_PROXY: "1"
       SANDBOX_RUNTIME: runsc
       MAX_CONCURRENT_RUNS: "3"

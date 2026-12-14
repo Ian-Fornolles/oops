@@ -1,7 +1,9 @@
 import { useEffect, useState, type FormEvent } from "react";
+import type { Account, SiteConfig } from "../../../shared/protocol.ts";
 import { forgetRoom, recentRooms } from "../recentRooms.ts";
 import { CloseIcon } from "./icons.tsx";
 import { Logo } from "./Logo.tsx";
+import { AccountLine } from "./SignIn.tsx";
 import { SoundToggle } from "./SoundToggle.tsx";
 
 const ROOM_IN_TEXT = /(?:^|\/r\/)([0-9a-f]{20}(?:[0-9a-f]{20})?)\/?$/;
@@ -12,6 +14,7 @@ async function request(path: string, init?: RequestInit) {
   const response = await fetch(path, init).catch(() => {
     throw new Error(UNREACHABLE);
   });
+  if (response.status === 401) location.reload(); // signed out meanwhile; the page then asks again
   if (response.status === 404) throw new Error("That room does not exist. Check the link.");
   const body = await response.json().catch(() => null);
   if (!response.ok || !body) throw new Error(body?.error ?? UNREACHABLE);
@@ -27,18 +30,14 @@ function NameField({ value, onChange }: { value: string; onChange(value: string)
   );
 }
 
-export function Landing({ savedName, onEnter }: { savedName: string; onEnter(roomId: string, name: string): void }) {
+export function Landing({ site, savedName, onEnter }: { site: SiteConfig; savedName: string; onEnter(roomId: string, name: string): void }) {
+  const needsCode = site.needsRoomCode;
   const [name, setName] = useState(savedName);
   const [link, setLink] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [needsCode, setNeedsCode] = useState(false);
   const [rooms, setRooms] = useState(recentRooms);
   const [code, setCode] = useState(() => localStorage.getItem(CODE) ?? "");
-
-  useEffect(() => {
-    fetch("/api/config").then((r) => r.json()).then((c) => setNeedsCode(c.needsRoomCode === true), () => {});
-  }, []);
 
   const go = async (find: () => Promise<{ id: string }>) => {
     if (!name.trim()) return setError("Enter a display name first.");
@@ -68,6 +67,7 @@ export function Landing({ savedName, onEnter }: { savedName: string; onEnter(roo
       <div className="card">
         <div className="card-top"><h1><Logo /></h1><SoundToggle /></div>
         <p className="lead">Write, compile and run Java together in one shared workspace.</p>
+        <AccountLine account={site.account} />
         <NameField value={name} onChange={setName} />
         {needsCode && (
           <label className="field">
@@ -117,7 +117,7 @@ const occupancy = (people: number | null) => {
 };
 
 /** Shown when someone opens a room link. */
-export function JoinForm(props: { roomId: string; savedName: string; onJoin(name: string): void; onLeave(): void }) {
+export function JoinForm(props: { account: Account | null; roomId: string; savedName: string; onJoin(name: string): void; onLeave(): void }) {
   const [name, setName] = useState(props.savedName);
   const [people, setPeople] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -138,6 +138,7 @@ export function JoinForm(props: { roomId: string; savedName: string; onJoin(name
     <main className="landing">
       <form className="card" onSubmit={submit}>
         <h1>Join room</h1>
+        <AccountLine account={props.account} />
         {error ? (
           <p className="error" role="alert">{error}</p>
         ) : (

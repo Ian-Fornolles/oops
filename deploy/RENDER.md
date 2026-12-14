@@ -50,6 +50,29 @@ If Render asks for a card, the instance type is probably not set to Free. Stop t
 
 Open `https://oops-yourname.onrender.com`, enter your `ROOM_CODE`, create a room and send friends the link from **Copy link**. They do not need the code.
 
+## 4. Google sign-in and admins (optional)
+
+With this on, everyone signs in with Google before entering, and admins get a **Visitors** tab with the email address of each person who entered the room, and a button to block them. Google charges nothing for it and asks for no card.
+
+1. Open https://console.cloud.google.com/auth/clients, sign in, and create a project named `oops` if asked.
+2. If it says the platform is not configured, choose **Get started**: app name `OOPs!`, your email, audience **External**, your email again, then **Create**.
+3. Under **Clients**, choose **Create client**, type **Web application**. Under **Authorized JavaScript origins** add your address with no slash at the end, such as `https://oops-yourname.onrender.com`. Leave redirect URIs empty. Create it and copy the **Client ID**, which ends in `.apps.googleusercontent.com`. The client secret is not needed.
+4. Under **Branding**, leave the logo empty, because adding one can trigger a review. Set the home page to your address, the privacy policy to your address followed by `/privacy.html`, and add your address without `https://` as an authorized domain. If someone else hosts this, check that the policy in `client/public/privacy.html` is true for them. Save.
+5. Under **Audience**, choose **Publish app**. Until then only the test users you list there can sign in.
+6. On Render, open your service, then **Environment**, and add:
+
+| Variable | Value |
+| --- | --- |
+| `GOOGLE_CLIENT_ID` | The client ID |
+| `ADMIN_EMAILS` | The Gmail addresses of the admins, separated by commas |
+| `SESSION_SECRET` | Choose **Generate**, or 32 or more random characters. Keep it private: whoever has it can pose as an admin |
+
+7. Save. Render restarts the site. Google can take some minutes to accept a new address.
+
+In the **Visitors** tab, admins see who was in the room during the last 7 days and can block an account from every room. The free plan's server forgets both when it sleeps or restarts. To block someone for good, also add their address to a `BLOCKED_EMAILS` variable on Render, separated by commas.
+
+To add or remove an admin, change `ADMIN_EMAILS`. To turn sign-in off, delete `GOOGLE_CLIENT_ID`.
+
 ## What to expect on the free plan
 
 - **Waking up takes about a minute.** The site sleeps after 15 minutes without visitors. The first person to open the link waits, then it works normally.

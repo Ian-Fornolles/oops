@@ -6,8 +6,9 @@ import * as syncProtocol from "y-protocols/sync";
 import * as Y from "yjs";
 import { javaPackageError, javaPathError, pathKey } from "../../../shared/java.ts";
 import {
-  CLOSE_PROTOCOL_ERROR, CLOSE_ROOM_FULL, CLOSE_ROOM_TOO_LARGE, MSG_AWARENESS, MSG_CONTROL, MSG_SYNC,
+  CLOSE_BLOCKED, CLOSE_PROTOCOL_ERROR, CLOSE_ROOM_FULL, CLOSE_ROOM_TOO_LARGE, MSG_AWARENESS, MSG_CONTROL, MSG_SYNC,
   type Backup, type ClientControl, type ConsoleEntry, type Presence, type Problem, type RunnerInfo, type RunStatus, type ServerControl,
+  type BlockedAccount, type Visitor,
 } from "../../../shared/protocol.ts";
 import { resolveColorClash } from "./presence.ts";
 
@@ -18,6 +19,7 @@ const CONSOLE_CHARS = 400_000;
 const FATAL: Record<number, string> = {
   [CLOSE_ROOM_FULL]: "This room is full.",
   [CLOSE_ROOM_TOO_LARGE]: "This workspace has grown past the server's size limit.",
+  [CLOSE_BLOCKED]: "An admin has blocked your account from this site.",
   [CLOSE_PROTOCOL_ERROR]: "The server rejected this connection. Reload the page to rejoin.",
 };
 
@@ -32,6 +34,8 @@ export interface RoomState {
   run: RunStatus;
   console: ConsoleEntry[];
   problems: Problem[];
+  /** Who entered, with their emails. Null unless the server treats this person as an admin. */
+  visitors: { list: Visitor[]; blocked: BlockedAccount[] } | null;
 }
 
 /**
@@ -57,6 +61,7 @@ export class RoomSession {
     run: { phase: "idle", mainClass: null, backup: null, startedBy: null, outcome: null },
     console: [],
     problems: [],
+    visitors: null,
   };
   private readonly listeners = new Set<() => void>();
   private ws: WebSocket | null = null;
@@ -247,7 +252,9 @@ export class RoomSession {
 
   private async checkRoomExists() {
     const response = await fetch(`/api/rooms/${this.roomId}`).catch(() => null);
-    if (response?.status !== 404 || this.destroyed) return;
+    if (this.destroyed) return;
+    if (response?.status === 401) return location.reload(); // signed out; the page asks again, and edits are kept in this browser
+    if (response?.status !== 404) return;
     clearTimeout(this.retryTimer);
     this.update({ fatal: "This room no longer exists on the server." });
   }
@@ -296,6 +303,8 @@ export class RoomSession {
         return this.update({ run: message.status });
       case "problems":
         return this.update({ problems: message.problems });
+      case "visitors":
+        return this.update({ visitors: { list: message.visitors, blocked: message.blocked } });
       case "clear":
         return this.update({ console: [] });
       case "notice":

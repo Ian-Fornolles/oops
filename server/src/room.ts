@@ -6,14 +6,15 @@ import * as syncProtocol from "y-protocols/sync";
 import * as Y from "yjs";
 import { filesToRun, isClassName, javaPathError, pathKey } from "../../shared/java.ts";
 import {
-  CLOSE_PROTOCOL_ERROR, CLOSE_ROOM_TOO_LARGE, MSG_AWARENESS, MSG_CONTROL, MSG_SYNC,
-  type Backup, type ClientControl, type ConsoleEntry, type OutcomeKind, type Presence, type Problem, type RunStatus,
+  CLOSE_BLOCKED, CLOSE_PROTOCOL_ERROR, CLOSE_ROOM_TOO_LARGE, MSG_AWARENESS, MSG_CONTROL, MSG_SYNC,
+  type Account, type Backup, type ClientControl, type ConsoleEntry, type OutcomeKind, type Presence, type Problem, type RunStatus,
   type ServerControl,
 } from "../../shared/protocol.ts";
 import { config } from "./config.ts";
 import { parseDiagnostics } from "./execution/diagnostics.ts";
 import type { Limiter } from "./execution/limiter.ts";
 import type { ExitInfo, RunHandle, SandboxRunner, SourceFile } from "./execution/types.ts";
+import type { People } from "./people.ts";
 
 const CONSOLE_HISTORY_CHARS = 400_000;
 const MAX_STDIN_CHARS = 64 * 1024;
@@ -25,8 +26,12 @@ const FRAME_BURST = 600;
 
 interface Connection {
   ws: WebSocket;
+  /** Proven by Google, unlike the display name. Null when the site has no sign-in. */
+  account: Account | null;
   /** The one awareness id this connection may speak for. */
   clientId: number | null;
+  /** The display name last passed on to the visitor list. */
+  listedName: string | null;
   frameBudget: number;
   budgetAt: number;
 }
@@ -50,6 +55,9 @@ export class Room {
   private readonly files: Y.Map<Y.Map<unknown>>;
   private readonly awareness = new awarenessProtocol.Awareness(this.doc);
   private readonly connections = new Set<Connection>();
+  private readonly people: People;
+  /** Emails of the signed-in people connected now. */
+  private present = new Set<string>();
   private readonly runner: SandboxRunner;
   private readonly limiter: Limiter;
   private readonly hooks: RoomHooks;
@@ -63,8 +71,9 @@ export class Room {
   private flushTimer: NodeJS.Timeout | null = null;
   private tooLarge = false;
 
-  constructor(id: string, saved: Uint8Array | null, deps: { runner: SandboxRunner; limiter: Limiter; hooks: RoomHooks }) {
+  constructor(id: string, saved: Uint8Array | null, deps: { runner: SandboxRunner; limiter: Limiter; people: People; hooks: RoomHooks }) {
     this.id = id;
+    this.people = deps.people;
     this.runner = deps.runner;
     this.limiter = deps.limiter;
     this.hooks = deps.hooks;
@@ -113,12 +122,13 @@ export class Room {
 
   // ---------------------------------------------------------------- sockets
 
-  connect(ws: WebSocket) {
-    const conn: Connection = { ws, clientId: null, frameBudget: FRAME_BURST, budgetAt: Date.now() };
+  connect(ws: WebSocket, account: Account | null = null) {
+    const conn: Connection = { ws, account, clientId: null, listedName: null, frameBudget: FRAME_BURST, budgetAt: Date.now() };
     // Flushed before joining, so pending output is not sent twice: once here, once in "hello".
     this.flushOutput();
     this.connections.add(conn);
     ws.on("message", (data: Buffer) => {
+      if (!this.connections.has(conn)) return; // removed, but its socket has not finished closing
       if (!this.spendFrame(conn)) return ws.close(CLOSE_PROTOCOL_ERROR, "Too many messages");
       try {
         this.receive(conn, new Uint8Array(data));
@@ -128,11 +138,7 @@ export class Room {
       }
     });
     ws.on("error", () => ws.terminate());
-    ws.on("close", () => {
-      this.connections.delete(conn);
-      if (conn.clientId !== null) awarenessProtocol.removeAwarenessStates(this.awareness, [conn.clientId], null);
-      if (this.connections.size === 0) this.hooks.onEmpty();
-    });
+    ws.on("close", () => this.disconnect(conn));
 
     const sync = encoding.createEncoder();
     encoding.writeVarUint(sync, MSG_SYNC);
@@ -148,6 +154,53 @@ export class Room {
     });
     const present = [...this.awareness.getStates().keys()];
     if (present.length) ws.send(this.awarenessFrame(present));
+    this.updateVisitors(conn);
+  }
+
+  private disconnect(conn: Connection) {
+    if (!this.connections.delete(conn)) return;
+    if (conn.clientId !== null) awarenessProtocol.removeAwarenessStates(this.awareness, [conn.clientId], null);
+    this.updateVisitors();
+    if (this.connections.size === 0) this.hooks.onEmpty();
+  }
+
+  /** Puts out everyone whose account is now blocked, at once: a socket can take its time to close. */
+  applyBlocks() {
+    for (const conn of [...this.connections]) {
+      if (!conn.account || !this.people.isBlocked(conn.account.email)) continue;
+      conn.ws.close(CLOSE_BLOCKED, "Blocked");
+      this.disconnect(conn);
+    }
+    this.sendVisitors();
+  }
+
+  /** Call when someone arrives, leaves or changes their display name. */
+  private updateVisitors(joined?: Connection) {
+    const before = this.present;
+    this.present = new Set();
+    for (const conn of this.connections) if (conn.account) this.present.add(conn.account.email);
+    if (!before.size && !this.present.size) return; // a site without sign-in
+    for (const email of before) if (!this.present.has(email)) this.people.see(this.id, email, null, false);
+    for (const conn of this.connections) {
+      if (!conn.account) continue;
+      const { email, name } = conn.account;
+      conn.listedName = this.displayName(conn);
+      this.people.see(this.id, email, conn.listedName ?? (conn === joined ? name : null), !before.has(email));
+    }
+    this.sendVisitors();
+  }
+
+  /**
+   * To admins only. Emails must never go into the document or the awareness,
+   * because every browser in the room receives those.
+   */
+  private sendVisitors() {
+    const admins = [...this.connections].filter((conn) => conn.account?.isAdmin);
+    if (!admins.length) return;
+    const message: ServerControl = {
+      type: "visitors", visitors: this.people.visitors(this.id, this.present), blocked: this.people.blockedAccounts(),
+    };
+    for (const conn of admins) this.sendControl(conn, message);
   }
 
   private spendFrame(conn: Connection): boolean {
@@ -180,6 +233,8 @@ export class Room {
           conn.clientId = clientId;
         }
         awarenessProtocol.applyAwarenessUpdate(this.awareness, update, conn);
+        // Cursor movements come through here too.
+        if (conn.account && this.displayName(conn) !== conn.listedName) this.updateVisitors();
         return;
       }
       case MSG_CONTROL:
@@ -308,6 +363,14 @@ export class Room {
       case "eof":
         this.activeRun?.handle?.closeStdin();
         return;
+      case "block":
+      case "unblock": {
+        const problem = conn.account?.isAdmin
+          ? this.people.setBlocked(message.email, message.type === "block")
+          : "Only admins can do that.";
+        if (problem) this.sendControl(conn, { type: "notice", message: problem });
+        return;
+      }
       case "clear":
         this.pendingOutput = [];
         this.console = [];
@@ -319,11 +382,13 @@ export class Room {
     }
   }
 
-  private nameOf(conn: Connection): string {
+  private displayName(conn: Connection): string | null {
     const state = conn.clientId === null ? undefined : (this.awareness.getStates().get(conn.clientId) as Presence | undefined);
     const name = state?.user?.name;
-    return typeof name === "string" && name.trim() ? name.trim().slice(0, 40) : "Someone";
+    return typeof name === "string" && name.trim() ? name.trim().slice(0, 40) : null;
   }
+
+  private nameOf = (conn: Connection): string => this.displayName(conn) ?? "Someone";
 
   private setStatus(patch: Partial<RunStatus>) {
     this.status = { ...this.status, ...patch };

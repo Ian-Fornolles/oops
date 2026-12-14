@@ -14,6 +14,7 @@ export const MSG_CONTROL = 2;
 export const CLOSE_ROOM_FULL = 4001;
 export const CLOSE_ROOM_TOO_LARGE = 4002;
 export const CLOSE_PROTOCOL_ERROR = 4003;
+export const CLOSE_BLOCKED = 4004;
 
 export type ConsoleStream = "stdout" | "stderr" | "stdin" | "system";
 
@@ -76,12 +77,49 @@ export interface RunnerInfo {
   isolated: boolean;
 }
 
+/** Someone who signed in with Google. */
+export interface Account {
+  email: string;
+  /** Their name at Google, or "". */
+  name: string;
+  isAdmin: boolean;
+}
+
+/** GET /api/config: what a browser needs to know before it can enter. */
+export interface SiteConfig {
+  needsRoomCode: boolean;
+  /** Set when visitors must sign in with Google. */
+  googleClientId: string | null;
+  account: Account | null;
+}
+
+/** One person who was in the room during the last week. Sent to admins only. */
+export interface Visitor {
+  email: string;
+  /** The display name they use in the room. */
+  name: string;
+  /** Start of their latest visit, in milliseconds since 1970. */
+  enteredAt: number;
+  /** Null while they are here. */
+  leftAt: number | null;
+  isAdmin: boolean;
+}
+
+/** An account that may not enter any room. Sent to admins only. */
+export interface BlockedAccount {
+  email: string;
+  /** Set in the server's settings, so it cannot be undone from the page. */
+  isPermanent: boolean;
+}
+
 export type ClientControl =
   | { type: "run"; mainClass: string; backupId?: string }
   | { type: "stop" }
   | { type: "stdin"; text: string }
   | { type: "eof" }
-  | { type: "clear" };
+  | { type: "clear" }
+  /** Admins only. */
+  | { type: "block" | "unblock"; email: string };
 
 export type ServerControl =
   | { type: "hello"; runner: RunnerInfo; status: RunStatus; console: ConsoleEntry[]; problems: Problem[] }
@@ -89,6 +127,7 @@ export type ServerControl =
   | { type: "status"; status: RunStatus }
   | { type: "problems"; problems: Problem[] }
   | { type: "clear" }
+  | { type: "visitors"; visitors: Visitor[]; blocked: BlockedAccount[] }
   | { type: "ping" }
   | { type: "notice"; message: string };
 

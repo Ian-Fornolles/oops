@@ -1,6 +1,8 @@
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useState } from "react";
+import type { Account, SiteConfig } from "../../shared/protocol.ts";
 import { setScene } from "./ambience.ts";
 import { JoinForm, Landing } from "./components/Landing.tsx";
+import { SignIn } from "./components/SignIn.tsx";
 
 // Keeps Monaco out of the landing page's download.
 const Workspace = lazy(() => import("./components/Workspace.tsx"));
@@ -11,10 +13,23 @@ const roomFromUrl = () => /^\/r\/([0-9a-f]{20}(?:[0-9a-f]{20})?)\/?$/.exec(locat
 const CONFIRMED = "oops.confirmed";
 const NAME = "oops.name";
 
+// Used when the server cannot be reached: the room then opens with this browser's copy of the
+// code. It opens no doors, because the server checks every request itself.
+const UNKNOWN: SiteConfig = { needsRoomCode: false, googleClientId: null, account: null };
+
+async function loadSite(): Promise<SiteConfig> {
+  const response = await fetch("/api/config");
+  return response.ok ? ((await response.json()) as SiteConfig) : UNKNOWN;
+}
+
 export function App() {
+  const [site, setSite] = useState<SiteConfig | null>(null);
+  useEffect(() => void loadSite().catch(() => UNKNOWN).then(setSite), []);
+  const signedIn = useCallback((account: Account) => setSite((site) => site && { ...site, account }), []);
   const [roomId, setRoomId] = useState(roomFromUrl);
   const [name, setName] = useState(() => sessionStorage.getItem(CONFIRMED));
-  const savedName = localStorage.getItem(NAME) ?? "";
+  const savedName = localStorage.getItem(NAME) ?? site?.account?.name.slice(0, 40) ?? "";
+  const mustSignIn = site !== null && site.googleClientId !== null && site.account === null;
 
   useEffect(() => {
     const onPop = () => setRoomId(roomFromUrl());
@@ -22,7 +37,7 @@ export function App() {
     return () => window.removeEventListener("popstate", onPop);
   }, []);
 
-  const isInRoom = Boolean(roomId && name);
+  const isInRoom = Boolean(site && !mustSignIn && roomId && name);
   useEffect(() => setScene(isInRoom ? "workspace" : "menu"), [isInRoom]);
 
   const confirm = (value: string) => {
@@ -40,8 +55,10 @@ export function App() {
     setRoomId(null);
   };
 
-  if (!roomId) return <Landing savedName={savedName} onEnter={enter} />;
-  if (!name) return <JoinForm roomId={roomId} savedName={savedName} onJoin={confirm} onLeave={leave} />;
+  if (!site) return null;
+  if (mustSignIn) return <SignIn clientId={site.googleClientId!} onSignedIn={signedIn} />;
+  if (!roomId) return <Landing site={site} savedName={savedName} onEnter={enter} />;
+  if (!name) return <JoinForm account={site.account} roomId={roomId} savedName={savedName} onJoin={confirm} onLeave={leave} />;
   return (
     <Suspense fallback={<p className="full-message">Opening workspace…</p>}>
       <Workspace key={roomId} roomId={roomId} name={name} onLeave={leave} />

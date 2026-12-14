@@ -38,6 +38,14 @@ export const config = {
     .filter(Boolean),
   /** When set, creating a room needs this code. Joining one needs only its link. */
   roomCode: process.env.ROOM_CODE || null,
+  /** When set, everyone signs in with Google before entering. */
+  googleClientId: process.env.GOOGLE_CLIENT_ID?.trim() || null,
+  /** Accounts that may see the email addresses of the people in a room. */
+  adminEmails: (process.env.ADMIN_EMAILS ?? "").split(",").map((email) => email.trim()).filter(Boolean),
+  /** Accounts that may never enter. Unlike blocks made on the page, these survive the server losing its disk. */
+  blockedEmails: (process.env.BLOCKED_EMAILS ?? "").split(",").map((email) => email.trim()).filter(Boolean),
+  /** Signs sign-in cookies. Never ROOM_CODE: people who know that could then pose as an admin. */
+  sessionSecret: process.env.SESSION_SECRET || null,
   /** Number of reverse proxies in front, so rate limits see real client addresses. */
   trustProxy: Number(process.env.TRUST_PROXY ?? 0),
   dataDir: path.resolve(process.env.DATA_DIR ?? path.join(serverDir, "data")),

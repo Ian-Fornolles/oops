@@ -75,6 +75,13 @@ input::placeholder { color: #96918a; }
 .card .lead { color: var(--muted); font-size: 14px; }
 .card button:not(.link) { padding: 9px 16px; }
 .card button.link { justify-self: start; padding: 0; }
+.account { display: flex; align-items: center; gap: 10px; min-width: 0; color: var(--muted); }
+.account span { overflow: hidden; text-overflow: ellipsis; }
+.account strong { font-weight: 400; color: var(--bg); background: var(--accent); padding: 1px 6px; }
+.card .account button { margin-left: auto; flex: none; }
+.google-button { min-height: 44px; color-scheme: light; }
+.card .privacy { color: var(--muted); font-size: 12px; }
+.privacy a { color: var(--text); }
 .field { display: grid; gap: 6px; color: var(--muted); flex: 1; min-width: 0; }
 .field input { padding: 9px 11px; color: var(--text); background: var(--panel); }
 .join { display: flex; align-items: end; gap: 8px; padding-top: 16px; border-top: 1px solid var(--line); }
@@ -182,6 +189,19 @@ input::placeholder { color: #96918a; }
 .problems .where { color: var(--muted); margin-left: auto; }
 
 .count.plain { background: var(--raised); color: var(--text); }
+.visitors { flex: 1; min-height: 0; overflow: auto; background: var(--bg); padding: 8px 12px; }
+.visitors p { color: var(--muted); font-size: 12px; padding-bottom: 6px; }
+.visitors table { border-collapse: collapse; }
+.visitors th, .visitors td { padding: 4px 24px 4px 0; text-align: left; font-weight: 400; overflow-wrap: anywhere; }
+.visitors th { color: var(--muted); font-size: 12px; }
+.visitors .email { user-select: all; overflow-wrap: anywhere; }
+.visitors button { padding: 3px 10px; margin-right: 6px; }
+.visitors .confirm-row { background: #351517; }
+.visitors .confirm-row td:first-child { padding-left: 8px; }
+.visitors h3 { font: inherit; padding: 14px 0 2px; }
+.visitors li { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 4px 0; }
+.visitors small { color: var(--muted); font-size: 12px; }
+.visitors .left { color: var(--muted); }
 .backups { flex: 1; min-height: 0; overflow: auto; background: var(--bg); }
 .backups form { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--line); }
 .backups form input { width: 220px; background: var(--panel); }

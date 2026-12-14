@@ -77,6 +77,8 @@ shared/
 server/src/
   index.ts  config.ts     startup and settings
   app.ts                  HTTP API, WebSocket upgrade, origin check
+  auth.ts                 Google sign-in, session cookie, who is an admin
+  people.ts               who visited in the last 7 days, who is blocked
   roomStore.ts            create, load, save and unload rooms
   room.ts                 one room: sync, presence, runs, console
   execution/
@@ -148,6 +150,14 @@ The start page lists rooms opened in that browser. If the server has lost a room
 
 **New package** in the file list makes a package with its own runnable `Main`. A run compiles only the package of the class being run, plus packages its code mentions, so unfinished code in somebody else's package does not get in the way. `filesToRun` in `shared/java.ts` decides this.
 
+### Sign-in and admins
+
+Off unless `GOOGLE_CLIENT_ID` is set; [deploy/RENDER.md](deploy/RENDER.md) has the steps. Then every page, room request and WebSocket needs a Google account. `server/src/auth.ts` checks Google's signature itself and remembers the person for 30 days in a signed cookie that scripts cannot read.
+
+Accounts in `ADMIN_EMAILS` get a Visitors tab with the email, display name and entry time of everyone who was in that room during the last 7 days. The server sends that list to admins only and it never enters the shared document. `server/src/people.ts` keeps it in `people.json` in `DATA_DIR`, and erases older visits. The sign-in page and `client/public/privacy.html` tell visitors about it; keep them true when changing this.
+
+Admins can block an account from every room, which also disconnects it at once. Those blocks live in the same file, so on a host that loses its disk, such as Render's free plan, put lasting ones in `BLOCKED_EMAILS`. A block stops one Google account: someone with another account and a room link can still enter. Admins cannot be blocked.
+
 ### Background sound
 
 `client/src/ambience.ts` makes wind, leaves and, on the menu pages, throat singing from noise and oscillators; there are no recordings. It fades out in hidden tabs. Browsers allow sound only after a click or key press.
@@ -161,6 +171,10 @@ Compiling and running use separate throwaway containers. Sources go in and class
 | `SERVER_PORT`, `HOST` | `3001`, `127.0.0.1` | |
 | `ALLOWED_ORIGINS` | `oops.localhost` and `localhost` on 5173 and 3001 | Comma separated |
 | `ROOM_CODE` | | When set, needed to create a room. Also signs room links, so browsers can refill a room if the server loses its disk |
+| `GOOGLE_CLIENT_ID` | | When set, everyone signs in with Google |
+| `ADMIN_EMAILS` | | Comma separated. These accounts see visitors' email addresses |
+| `BLOCKED_EMAILS` | | Comma separated. These accounts can never enter |
+| `SESSION_SECRET` | random at each start | 32 or more characters; keeps people signed in across restarts |
 | `TRUST_PROXY` | `0` | Reverse proxies in front |
 | `DATA_DIR` | `server/data` | Saved rooms |
 | `SANDBOX_RUNNER` | `docker` | `local` for development, `container` for Render |
@@ -176,7 +190,7 @@ Compiling and running use separate throwaway containers. Sources go in and class
 
 1. **Move execution off the web host.** Access to the Docker socket is root on that machine, so a bug in the web server becomes a full compromise. Put `SandboxRunner` behind a small internal service on a dedicated host that holds no secrets.
 2. **Use a stronger boundary.** Ordinary containers share the host kernel. Use gVisor (`SANDBOX_RUNTIME=runsc`) or Firecracker microVMs, run Docker rootless, and patch the kernel and images promptly.
-3. **Add accounts and roles.** Today anyone with the link can edit, run and delete, and display names are not verified. Add sign-in, owner, editor and viewer roles, link expiry, and audit logs of runs.
+3. **Add roles.** Sign-in is optional, and anyone who enters a room can edit, run and delete. Display names are not verified; only admins see whose account is behind one. Add owner, editor and viewer roles, link expiry, and audit logs of runs.
 4. **Add quotas.** Limit runs per user and per address. Only room creation is limited per address today. Delete old rooms and cap total storage; nothing is deleted now.
 5. **Terminate TLS** at a reverse proxy, set `ALLOWED_ORIGINS` to your exact domain.
 6. **Pin images by digest**, scan them, and alert on timeouts, memory kills and queue length.

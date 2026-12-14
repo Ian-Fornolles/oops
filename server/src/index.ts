@@ -13,6 +13,17 @@ if (config.runner === "container" && (config.roomCode?.length ?? 0) < 12) {
   process.exit(1);
 }
 
+if (config.sessionSecret !== null && config.sessionSecret.length < 32) {
+  console.error("Refusing to start: SESSION_SECRET must be at least 32 random characters. Anyone who guesses it can pose as an admin.");
+  process.exit(1);
+}
+if (config.googleClientId !== null && config.sessionSecret === null) {
+  console.warn("SESSION_SECRET is not set, so everyone has to sign in again whenever this server restarts.");
+}
+if (config.googleClientId === null && config.adminEmails.length) {
+  console.warn("ADMIN_EMAILS has no effect without GOOGLE_CLIENT_ID.");
+}
+
 // Any unprivileged id that nothing else in the container uses.
 const CONTAINER_USER = 10001;
 const runner =

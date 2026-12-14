@@ -4,6 +4,7 @@ import path from "node:path";
 import * as Y from "yjs";
 import type { Limiter } from "./execution/limiter.ts";
 import type { SandboxRunner } from "./execution/types.ts";
+import type { People } from "./people.ts";
 import { Room } from "./room.ts";
 
 // 20 random hex digits, then 20 of signature when the server has an access code.
@@ -23,7 +24,7 @@ interface Entry {
 /** Owns every live room and its file on disk: one Yjs snapshot per room, in `dir`. */
 export class RoomStore {
   private readonly dir: string;
-  private readonly deps: { runner: SandboxRunner; limiter: Limiter };
+  private readonly deps: { runner: SandboxRunner; limiter: Limiter; people: People };
   private readonly entries = new Map<string, Entry>();
   private readonly loading = new Map<string, Promise<Room | null>>();
   private readonly signingKey: Buffer | null;
@@ -33,9 +34,12 @@ export class RoomStore {
    * that lost its disk can then still tell which rooms were really created, and
    * reopens them empty for returning browsers to refill from their own copies.
    */
-  constructor(dir: string, deps: { runner: SandboxRunner; limiter: Limiter }, roomCode: string | null) {
+  constructor(dir: string, deps: { runner: SandboxRunner; limiter: Limiter; people: People }, roomCode: string | null) {
     this.dir = dir;
     this.deps = deps;
+    deps.people.onBlocksChanged = () => {
+      for (const { room } of this.entries.values()) room.applyBlocks();
+    };
     this.signingKey = roomCode === null ? null : scryptSync(roomCode, "oops room ids", 32);
   }
 
