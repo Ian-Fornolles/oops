@@ -1,0 +1,180 @@
+import { useState, type KeyboardEvent } from "react";
+import type { Problem } from "../../../shared/protocol.ts";
+import type { FileEntry } from "../collab/hooks.ts";
+import type { Peer } from "../collab/presence.ts";
+import type { RoomSession } from "../collab/session.ts";
+import { CloseIcon, JavaIcon, PencilIcon, PlusIcon, TrashIcon } from "./icons.tsx";
+
+interface Props {
+  session: RoomSession;
+  files: FileEntry[];
+  peers: Peer[];
+  problems: Problem[];
+  activeId: string | null;
+  onOpen(id: string): void;
+}
+
+type Editing = { kind: "new" } | { kind: "rename" | "delete"; id: string } | null;
+
+const packageOf = (path: string) => path.split("/").slice(0, -1).join(".");
+
+export function FileExplorer({ session, files, peers, problems, activeId, onOpen }: Props) {
+  const [editing, setEditing] = useState<Editing>(null);
+  const done = () => setEditing(null);
+
+  // Like Eclipse's package explorer: packages are flat groups, not nested folders.
+  const packages = new Map<string, FileEntry[]>();
+  for (const file of files) {
+    const name = packageOf(file.path);
+    packages.set(name, [...(packages.get(name) ?? []), file]);
+  }
+  const ordered = [...packages].sort(([a], [b]) => a.localeCompare(b));
+
+  const onKey = (event: KeyboardEvent, id: string) => {
+    if (event.key === "F2") setEditing({ kind: "rename", id });
+    else if (event.key === "Delete") setEditing({ kind: "delete", id });
+    else return;
+    event.preventDefault();
+  };
+
+  const row = (file: FileEntry) => {
+    const name = file.path.slice(file.path.lastIndexOf("/") + 1);
+    if (editing?.kind === "rename" && editing.id === file.id) {
+      return (
+        <PathInput
+          key={file.id}
+          label={`New path for ${file.path}`}
+          initial={file.path}
+          validate={(path) => session.pathError(path, file.id)}
+          onSubmit={(path) => {
+            session.renameFile(file.id, path);
+            done();
+          }}
+          onCancel={done}
+        />
+      );
+    }
+    if (editing?.kind === "delete" && editing.id === file.id) {
+      const remove = () => {
+        session.deleteFile(file.id);
+        done();
+      };
+      return (
+        <li key={file.id} className="confirm" onKeyDown={(e) => e.key === "Escape" && done()}>
+          <span>Delete {name} for everyone?</span>
+          <button autoFocus className="danger" onClick={remove}>Delete</button>
+          <button onClick={done}>Keep</button>
+        </li>
+      );
+    }
+    const here = peers.filter((p) => !p.isSelf && p.fileId === file.id);
+    const hasError = problems.some((p) => p.path === file.path && p.severity === "error");
+    const isActive = file.id === activeId;
+    return (
+      <li key={file.id} className={`file ${isActive ? "active" : ""} ${hasError ? "has-error" : ""}`}>
+        <button className="file-open" title={file.path} aria-current={isActive} onClick={() => onOpen(file.id)} onKeyDown={(e) => onKey(e, file.id)}>
+          <JavaIcon />
+          <span className="file-name">{name}</span>
+          {here.map((p) => (
+            <span key={p.clientId} className="dot" style={{ background: p.color }} title={`${p.name} is here`} />
+          ))}
+        </button>
+        <span className="file-actions">
+          <button className="icon" title="Rename (F2)" aria-label={`Rename ${name}`} onClick={() => setEditing({ kind: "rename", id: file.id })}>
+            <PencilIcon />
+          </button>
+          <button className="icon" title="Delete (Del)" aria-label={`Delete ${name}`} onClick={() => setEditing({ kind: "delete", id: file.id })}>
+            <TrashIcon />
+          </button>
+        </span>
+      </li>
+    );
+  };
+
+  return (
+    <nav className="explorer" aria-label="Project files">
+      <header>
+        <h2>Files</h2>
+        <button className="icon" title="New file" aria-label="New file" onClick={() => setEditing({ kind: "new" })}>
+          <PlusIcon />
+        </button>
+      </header>
+      <div className="explorer-scroll">
+        {editing?.kind === "new" && (
+          <ul>
+            <PathInput
+              label="New file path"
+              initial=""
+              hint="Helper.java or com/acme/Helper.java"
+              validate={(path) => session.pathError(path)}
+              onSubmit={(path) => {
+                onOpen(session.createFile(path));
+                done();
+              }}
+              onCancel={done}
+            />
+          </ul>
+        )}
+        {ordered.map(([name, entries]) => (
+          <section key={name}>
+            <h3>{name || "(default package)"}</h3>
+            <ul>{entries.map(row)}</ul>
+          </section>
+        ))}
+        {!files.length && editing?.kind !== "new" && (
+          <p className="empty">
+            No files here. If the server restarted, they return when someone who worked in this room opens it. <button className="link" onClick={() => setEditing({ kind: "new" })}>Create a file</button>
+          </p>
+        )}
+      </div>
+    </nav>
+  );
+}
+
+interface PathInputProps {
+  label: string;
+  initial: string;
+  hint?: string;
+  validate(path: string): string | null;
+  onSubmit(path: string): void;
+  onCancel(): void;
+}
+
+function PathInput({ label, initial, hint, validate, onSubmit, onCancel }: PathInputProps) {
+  const [value, setValue] = useState(initial);
+  const [error, setError] = useState<string | null>(null);
+
+  const submit = () => {
+    const trimmed = value.trim();
+    // "Foo" clearly means Foo.java.
+    const path = !trimmed || trimmed.endsWith(".java") ? trimmed : `${trimmed}.java`;
+    if (initial && path === initial) return onCancel();
+    const problem = validate(path);
+    if (problem) setError(problem);
+    else onSubmit(path);
+  };
+
+  return (
+    <li className="path-input">
+      <form onSubmit={(e) => { e.preventDefault(); submit(); }}>
+        <input
+          autoFocus
+          aria-label={label}
+          aria-invalid={error !== null}
+          spellCheck={false}
+          placeholder={hint}
+          value={value}
+          // Select just the class name, the part people usually change.
+          onFocus={(e) => e.target.setSelectionRange(value.lastIndexOf("/") + 1, Math.max(0, value.lastIndexOf(".")))}
+          onChange={(e) => {
+            setValue(e.target.value);
+            setError(null);
+          }}
+          onKeyDown={(e) => e.key === "Escape" && onCancel()}
+        />
+        <button type="button" className="icon" aria-label="Cancel" onClick={onCancel}><CloseIcon /></button>
+      </form>
+      {error && <p className="error" role="alert">{error}</p>}
+    </li>
+  );
+}

@@ -1,0 +1,167 @@
+# OOPs!
+
+A collaborative Java IDE in the browser. People join a room by link, edit the same `.java` files at the same time, and share one Run button and one console.
+
+- **Files:** create, rename and delete, with packages (`com/acme/App.java`) grouped as in Eclipse.
+- **Editor:** Monaco with tabs, Java highlighting, named cursors and selections for everyone, and undo that only reverts your own edits.
+- **Runs:** `javac` then `java`, with live output, standard input, a stop button, and compile errors marked in the editor and listed under Problems.
+- **Rooms:** saved to disk, so they survive restarts. Edits made while offline merge on reconnect.
+
+## Run it
+
+You need Node 22 or newer.
+
+### With Docker (sandboxed)
+
+Start Docker, then:
+
+```
+docker pull eclipse-temurin:21-jdk
+npm install
+npm run dev
+```
+
+Open http://oops.localhost:5173, create a room, and open its link in a second tab. Browsers send every `.localhost` name to your own machine, so there is nothing to set up; plain `localhost` works too.
+
+### Without Docker (trusted development only)
+
+Uses the JDK on your `PATH`:
+
+```
+npm install
+npm run dev:local
+```
+
+> **This runner is not a sandbox.** Anyone in a room can run any code as your user account. The server listens on your own machine only by default, the UI shows a warning, and the runner refuses to start with `NODE_ENV=production`.
+
+### Everything in Docker
+
+```
+docker pull eclipse-temurin:21-jdk
+docker compose up --build
+```
+
+Open http://oops.localhost:3001. Compose mounts the Docker socket; read [Security](#security) first.
+
+### Let people on other machines join
+
+The server accepts WebSockets only from origins you list. In PowerShell, with Docker running and your own LAN address:
+
+```powershell
+npm run build
+$env:HOST = "0.0.0.0"; $env:ALLOWED_ORIGINS = "http://192.168.1.20:3001"; npm start
+```
+
+Use an HTTPS reverse proxy for anything beyond a network you trust.
+
+### Host it so friends only need a link
+
+- [deploy/RENDER.md](deploy/RENDER.md): Render, free with no card. Sleeps when unused, slow runs, no real sandbox; for friends you trust.
+- [deploy/HOSTING.md](deploy/HOSTING.md): your own Ubuntu server, free on Oracle Cloud with a card. Faster, with a gVisor sandbox per run.
+
+### Checks
+
+```
+npm run typecheck
+npm test
+```
+
+Tests for a runner are skipped when its JDK or Docker is missing. Run them once with Docker available before relying on the sandbox.
+
+## Structure
+
+```
+shared/
+  protocol.ts             message types used by both sides
+  java.ts                 file path rules, main class detection
+server/src/
+  index.ts  config.ts     startup and settings
+  app.ts                  HTTP API, WebSocket upgrade, origin check
+  roomStore.ts            create, load, save and unload rooms
+  room.ts                 one room: sync, presence, runs, console
+  execution/
+    types.ts              SandboxRunner interface
+    dockerRunner.ts       one locked-down container per compile and per run
+    localRunner.ts        plain JDK processes: development, or a restricted user on Render
+    supervise.ts          timeouts, output cap, guaranteed cleanup
+    diagnostics.ts        javac text to editor markers
+    limiter.ts            queue for concurrent runs
+client/src/
+  collab/
+    session.ts            connection, reconnect, shared document, run state
+    textBinding.ts        Monaco model <-> Y.Text
+    editorController.ts   tabs, undo, remote cursors, error markers
+    presence.ts hooks.ts  who is here; React bindings
+  components/             Landing, Workspace, FileExplorer, CodeEditor, ConsolePanel
+deploy/
+  RENDER.md  render.Dockerfile   free hosting without a card
+  HOSTING.md              your own server, step by step
+  setup.sh                installs or updates a server
+  compose.yml  Caddyfile  HTTPS proxy and app
+```
+
+## How it works
+
+Each client has one WebSocket carrying three kinds of state:
+
+| State | Owner | Method |
+| --- | --- | --- |
+| File tree and text | Everyone | Yjs CRDT, saved by the server |
+| Names, tabs, cursors | Each client | Yjs awareness, gone when they leave |
+| Runs, console, problems | Server | Ordered broadcast, replayed to late joiners |
+
+Files are keyed by a random id and the path is just a property, so renaming never disturbs someone who is typing. Run uses the server's copy of the files. Edits and the run request travel on the same socket in order, so a run always includes what its starter just typed.
+
+### Why a CRDT
+
+| | Yjs (used here) | Versioned state or OT |
+| --- | --- | --- |
+| Simultaneous edits | Always converge, nobody's typing is dropped | Needs a transform function or rejects and retries |
+| Offline edits | Merge on reconnect | Need a replay protocol |
+| Cost | Keeps deletion metadata, so documents grow | Smaller state |
+| Server | Can stay a simple relay | Must order every operation |
+
+What a CRDT does **not** solve:
+
+- **Meaning.** Two edits to one line both survive, but the merged line may not compile.
+- **Unique names.** Two people can create `Foo.java` at once. The server then renames one to `Foo_2.java`.
+- **Delete against edit.** Delete wins, and edits others were making to that file are lost. The UI asks before deleting.
+- **Console order.** A CRDT is a poor fit for an append-only log, so the server owns the console.
+
+### The sandbox
+
+Compiling and running use separate throwaway containers. Sources go in and class files come out through stdin and stdout, so nothing on the host is mounted. Each container has no network, a read-only root, small in-memory scratch space, a non-root user, no capabilities, and limits on memory, CPU and processes. The server enforces time and output limits, with a second timeout inside the container in case the server dies.
+
+| Variable | Default | |
+| --- | --- | --- |
+| `SERVER_PORT`, `HOST` | `3001`, `127.0.0.1` | |
+| `ALLOWED_ORIGINS` | `oops.localhost` and `localhost` on 5173 and 3001 | Comma separated |
+| `ROOM_CODE` | | When set, needed to create a room. Also signs room links, so browsers can refill a room if the server loses its disk |
+| `TRUST_PROXY` | `0` | Reverse proxies in front |
+| `DATA_DIR` | `server/data` | Saved rooms |
+| `SANDBOX_RUNNER` | `docker` | `local` for development, `container` for Render |
+| `JAVA_IMAGE` | `eclipse-temurin:21-jdk` | Needs `bash`, `tar` and coreutils |
+| `SANDBOX_RUNTIME` | | For example `runsc` for gVisor |
+| `COMPILE_TIMEOUT_MS`, `RUN_TIMEOUT_MS` | `20000`, `60000` | Time waiting for input counts |
+| `SANDBOX_MEMORY_MB`, `SANDBOX_CPUS`, `SANDBOX_PIDS` | `256`, `1`, `128` | Per container |
+| `MAX_OUTPUT_BYTES`, `MAX_CONCURRENT_RUNS` | `524288`, `4` | Extra runs queue |
+
+## Security
+
+**Do not expose the plain setups above to the internet.** `deploy/` covers a small site for friends: it adds HTTPS, gVisor, an access code, and a check that the sandbox works. The list below is for anything larger. In place already: the container limits above, an origin check, validated file paths, unguessable room links, caps on message size and rate, people per room, project size and output. Before going public:
+
+1. **Move execution off the web host.** Access to the Docker socket is root on that machine, so a bug in the web server becomes a full compromise. Put `SandboxRunner` behind a small internal service on a dedicated host that holds no secrets.
+2. **Use a stronger boundary.** Ordinary containers share the host kernel. Use gVisor (`SANDBOX_RUNTIME=runsc`) or Firecracker microVMs, run Docker rootless, and patch the kernel and images promptly.
+3. **Add accounts and roles.** Today anyone with the link can edit, run and delete, and display names are not verified. Add sign-in, owner, editor and viewer roles, link expiry, and audit logs of runs.
+4. **Add quotas.** Limit runs per user and per address. Only room creation is limited per address today. Delete old rooms and cap total storage; nothing is deleted now.
+5. **Terminate TLS** at a reverse proxy, set `ALLOWED_ORIGINS` to your exact domain.
+6. **Pin images by digest**, scan them, and alert on timeouts, memory kills and queue length.
+
+## Next steps
+
+1. **Autocomplete and live errors.** Run Eclipse JDT LS per active room in a sandbox, write the Yjs files to its workspace, and bridge LSP over a WebSocket to Monaco. It needs roughly 1 GB of memory per room, so start it on demand and stop it when idle. This is the biggest step towards feeling like Eclipse.
+2. **Step debugging.** Start `java` with JDWP, attach Microsoft's `java-debug` adapter (it plugs into JDT LS) inside the sandbox, and speak DAP to the UI. Keep breakpoints as Yjs relative positions so they move with edits, and decide who controls stepping.
+3. **Projects.** Maven or Gradle support through an allow-listed dependency proxy, since sandboxes have no network. Then JUnit results and zip import and export.
+4. **History.** Periodic named snapshots with diff and restore, which also covers accidental deletes.
+5. **Scale.** Rooms live in one process. Route by room id, or share updates through Redis, and move snapshots to a database.
+6. **Faster runs.** Keep a small pool of warm containers and reuse class files when sources have not changed.

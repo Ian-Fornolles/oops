@@ -1,0 +1,34 @@
+# Public deployment. Started by setup.sh, which writes .env (DOMAIN, ROOM_CODE).
+name: oops
+
+services:
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    environment:
+      DOMAIN: ${DOMAIN:?run setup.sh}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - certificates:/data
+
+  # Not published: only Caddy can reach it.
+  oops:
+    build: ..
+    init: true
+    restart: unless-stopped
+    environment:
+      ALLOWED_ORIGINS: https://${DOMAIN}
+      ROOM_CODE: ${ROOM_CODE:?run setup.sh}
+      TRUST_PROXY: "1"
+      SANDBOX_RUNTIME: runsc
+      MAX_CONCURRENT_RUNS: "3"
+      JAVA_IMAGE: eclipse-temurin:21-jdk
+    volumes:
+      - rooms:/data
+      # Root-equivalent on this server, so keep nothing else of value on it.
+      - /var/run/docker.sock:/var/run/docker.sock
+
+volumes:
+  certificates:
+  rooms:

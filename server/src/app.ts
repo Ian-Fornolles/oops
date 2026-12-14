@@ -1,0 +1,135 @@
+import express, { type NextFunction, type Request, type Response } from "express";
+import { createHash, timingSafeEqual } from "node:crypto";
+import { existsSync } from "node:fs";
+import { createServer, type Server } from "node:http";
+import path from "node:path";
+import { WebSocketServer, type WebSocket } from "ws";
+import { CLOSE_ROOM_FULL } from "../../shared/protocol.ts";
+import { config } from "./config.ts";
+import { Limiter } from "./execution/limiter.ts";
+import type { SandboxRunner } from "./execution/types.ts";
+import { RoomStore } from "./roomStore.ts";
+
+const PING_EVERY_MS = 20_000;
+const MAX_FRAME_BYTES = 4 * 1024 * 1024;
+
+export interface App {
+  server: Server;
+  close(): Promise<void>;
+}
+
+export function createApp(runner: SandboxRunner, dataDir = config.dataDir): App {
+  const store = new RoomStore(path.join(dataDir, "rooms"), { runner, limiter: new Limiter(config.limits.maxConcurrentRuns) }, config.roomCode);
+
+  const http = express();
+  http.disable("x-powered-by");
+  http.set("trust proxy", config.trustProxy);
+  http.use((_req, res, next) => {
+    res.set({
+      "X-Content-Type-Options": "nosniff",
+      "X-Frame-Options": "DENY",
+      // Room links are credentials; do not leak them to other sites.
+      "Referrer-Policy": "no-referrer",
+      // Monaco injects styles and starts its worker from this origin.
+      "Content-Security-Policy":
+        "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'",
+    });
+    next();
+  });
+  http.get("/api/config", (_req, res) => void res.json({ needsRoomCode: config.roomCode !== null }));
+  // The limit counts wrong codes too, so it also stops guessing.
+  http.post("/api/rooms", rateLimit(30, 60_000), async (req, res) => {
+    if (config.roomCode !== null && !sameSecret(req.get("X-Room-Code") ?? "", config.roomCode)) {
+      return void res.status(403).json({ error: "That access code is not right." });
+    }
+    res.status(201).json({ id: await store.create() });
+  });
+  http.get("/api/rooms/:id", async (req, res) => {
+    const room = await store.get(req.params.id);
+    if (!room) res.status(404).json({ error: "No such room" });
+    else res.json({ id: room.id, people: room.clientCount });
+  });
+  http.use("/api", (_req, res) => void res.status(404).json({ error: "Not found" }));
+  if (existsSync(config.clientDir)) {
+    http.use(express.static(config.clientDir));
+    // Client-side routes such as /r/<id>.
+    http.get("/{*path}", (_req, res) => res.sendFile("index.html", { root: config.clientDir }));
+  }
+  http.use((err: Error, _req: Request, res: Response, _next: NextFunction) => {
+    console.error(err);
+    if (!res.headersSent) res.status(500).json({ error: "Internal error" });
+  });
+
+  const server = createServer(http);
+  const wss = new WebSocketServer({ noServer: true, maxPayload: MAX_FRAME_BYTES });
+  const missedPong = new WeakSet<WebSocket>();
+
+  server.on("upgrade", async (req, socket, head) => {
+    socket.on("error", () => socket.destroy());
+    const refuse = (status: string) => socket.end(`HTTP/1.1 ${status}\r\nConnection: close\r\n\r\n`);
+    try {
+      // Browsers do not apply same-origin rules to WebSockets, so we must.
+      if (!config.allowedOrigins.includes(req.headers.origin ?? "")) {
+        console.warn(`Refused a WebSocket from origin ${req.headers.origin}. Add it to ALLOWED_ORIGINS if it is yours.`);
+        return refuse("403 Forbidden");
+      }
+      const id = /^\/ws\/([^/?]+)$/.exec(req.url ?? "")?.[1];
+      const room = id ? await store.get(id) : null;
+      if (!room) return refuse("404 Not Found");
+      wss.handleUpgrade(req, socket, head, (ws) => {
+        ws.on("pong", () => missedPong.delete(ws));
+        if (room.clientCount >= config.rooms.maxClients) ws.close(CLOSE_ROOM_FULL, "Room is full");
+        else room.connect(ws);
+      });
+    } catch (err) {
+      console.error(err);
+      refuse("500 Internal Server Error");
+    }
+  });
+
+  // Two heartbeats: protocol pings let us drop dead sockets, and the app-level
+  // ping lets browsers (which cannot see protocol pings) notice a dead server.
+  const heartbeat = setInterval(() => {
+    store.pingAll();
+    for (const ws of wss.clients) {
+      if (missedPong.has(ws)) ws.terminate();
+      else {
+        missedPong.add(ws);
+        ws.ping();
+      }
+    }
+  }, PING_EVERY_MS);
+
+  return {
+    server,
+    async close() {
+      clearInterval(heartbeat);
+      await store.close();
+      wss.close();
+      await new Promise<void>((resolve) => {
+        server.close(() => resolve());
+        server.closeAllConnections();
+        for (const ws of wss.clients) ws.terminate();
+      });
+    },
+  };
+}
+
+/** Compares without revealing, through timing, how much of a guess was right. */
+function sameSecret(a: string, b: string): boolean {
+  const digest = (value: string) => createHash("sha256").update(value).digest();
+  return timingSafeEqual(digest(a), digest(b));
+}
+
+/** Fixed-window limit per client address. */
+function rateLimit(max: number, windowMs: number) {
+  const hits = new Map<string, number>();
+  setInterval(() => hits.clear(), windowMs).unref();
+  return (req: Request, res: Response, next: NextFunction) => {
+    const key = req.ip ?? "";
+    const count = (hits.get(key) ?? 0) + 1;
+    hits.set(key, count);
+    if (count > max) res.status(429).json({ error: "Too many attempts. Wait a minute and try again." });
+    else next();
+  };
+}

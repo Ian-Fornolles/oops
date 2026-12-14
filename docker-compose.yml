@@ -1,0 +1,20 @@
+services:
+  oops:
+    build: .
+    init: true
+    restart: unless-stopped
+    ports:
+      # Loopback only. Put an HTTPS reverse proxy in front before changing this.
+      - "127.0.0.1:3001:3001"
+    environment:
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-http://oops.localhost:3001,http://localhost:3001,http://127.0.0.1:3001}
+      JAVA_IMAGE: ${JAVA_IMAGE:-eclipse-temurin:21-jdk}
+      SANDBOX_RUNTIME: ${SANDBOX_RUNTIME:-}
+    volumes:
+      - rooms:/data
+      # Lets the server start sandbox containers. Whoever controls this socket
+      # controls the host, so see "Security" in README.md before going public.
+      - /var/run/docker.sock:/var/run/docker.sock
+
+volumes:
+  rooms:
