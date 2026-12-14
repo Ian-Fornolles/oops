@@ -1,6 +1,8 @@
 import { editor, KeyCode, KeyMod, MarkerSeverity, Range, Uri } from "monaco-editor/editor";
 import * as Y from "yjs";
 import type { Presence, Problem } from "../../../shared/protocol.ts";
+import { registerCompletion } from "../java/provider.ts";
+import { currentFiles } from "./backups.ts";
 import { listPeers } from "./presence.ts";
 import type { RoomSession } from "./session.ts";
 import { TextBinding } from "./textBinding.ts";
@@ -16,6 +18,7 @@ export class EditorController {
   private readonly editor: editor.IStandaloneCodeEditor;
   private readonly open = new Map<string, OpenFile>();
   private readonly cursors: editor.IEditorDecorationsCollection;
+  private readonly completion;
   private readonly peerStyles = document.head.appendChild(document.createElement("style"));
   private current: string | null = null;
   private problems: Problem[] = [];
@@ -33,6 +36,13 @@ export class EditorController {
     instance.addCommand(KeyMod.CtrlCmd | KeyMod.Shift | KeyCode.KeyZ, redo);
     instance.addCommand(KeyMod.CtrlCmd | KeyCode.Enter, onRun);
     session.awareness.on("change", this.renderCursors);
+    this.completion = registerCompletion({
+      pathOf: (model) => {
+        for (const [id, file] of this.open) if (file.binding.model === model) return session.path(id);
+        return null;
+      },
+      files: () => new Map(currentFiles(session).map((file) => [file.path, file.content])),
+    });
   }
 
   show(fileId: string | null) {
@@ -72,6 +82,7 @@ export class EditorController {
 
   dispose() {
     this.session.awareness.off("change", this.renderCursors);
+    this.completion.dispose();
     this.peerStyles.remove();
     this.editor.dispose();
     for (const { binding } of this.open.values()) binding.dispose();

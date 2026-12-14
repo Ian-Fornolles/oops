@@ -7,7 +7,7 @@ import * as Y from "yjs";
 import { isClassName, javaPathError, pathKey } from "../../shared/java.ts";
 import {
   CLOSE_PROTOCOL_ERROR, CLOSE_ROOM_TOO_LARGE, MSG_AWARENESS, MSG_CONTROL, MSG_SYNC,
-  type ClientControl, type ConsoleEntry, type OutcomeKind, type Presence, type Problem, type RunStatus,
+  type Backup, type ClientControl, type ConsoleEntry, type OutcomeKind, type Presence, type Problem, type RunStatus,
   type ServerControl,
 } from "../../shared/protocol.ts";
 import { config } from "./config.ts";
@@ -54,7 +54,7 @@ export class Room {
   private readonly limiter: Limiter;
   private readonly hooks: RoomHooks;
 
-  private status: RunStatus = { phase: "idle", mainClass: null, startedBy: null, outcome: null };
+  private status: RunStatus = { phase: "idle", mainClass: null, backup: null, startedBy: null, outcome: null };
   private console: ConsoleEntry[] = [];
   private consoleChars = 0;
   private problems: Problem[] = [];
@@ -254,20 +254,30 @@ export class Room {
     });
   }
 
-  /** Validated copy of the project. Document contents come from clients, so nothing is assumed. */
-  private snapshot(): SourceFile[] {
-    if (this.files.size > config.rooms.maxFiles) throw new Error(`A room can run at most ${config.rooms.maxFiles} files.`);
+  private liveFiles(): { path: unknown; content: unknown }[] {
+    return [...this.files.values()].map((file) => {
+      const content = file instanceof Y.Map ? file.get("content") : null;
+      return { path: file instanceof Y.Map ? file.get("path") : null, content: content instanceof Y.Text ? content.toString() : null };
+    });
+  }
+
+  private backup(id: unknown): { name: string; files: { path: unknown; content: unknown }[] } {
+    const backup = typeof id === "string" ? (this.doc.getMap("backups").get(id) as Partial<Backup> | undefined) : undefined;
+    if (!Array.isArray(backup?.files)) throw new Error("That backup no longer exists.");
+    return { name: String(backup.name).slice(0, 80), files: backup.files.map((file) => ({ path: file?.path, content: file?.content })) };
+  }
+
+  /** Validated, sorted copy of the given files. Their contents come from clients, so nothing is assumed. */
+  private validate(files: { path: unknown; content: unknown }[]): SourceFile[] {
+    if (files.length > config.rooms.maxFiles) throw new Error(`A room can run at most ${config.rooms.maxFiles} files.`);
     const result: SourceFile[] = [];
     let bytes = 0;
-    for (const file of this.files.values()) {
-      const path = file instanceof Y.Map ? file.get("path") : null;
-      const content = file instanceof Y.Map ? file.get("content") : null;
-      if (typeof path !== "string" || !(content instanceof Y.Text)) throw new Error("The workspace contains an invalid file.");
+    for (const { path, content } of files) {
+      if (typeof path !== "string" || typeof content !== "string") throw new Error("The workspace contains an invalid file.");
       const problem = javaPathError(path);
       if (problem) throw new Error(`${path}: ${problem}`);
-      const source = content.toString();
-      bytes += Buffer.byteLength(source);
-      result.push({ path, content: source });
+      bytes += Buffer.byteLength(content);
+      result.push({ path, content });
     }
     if (bytes > config.rooms.maxSourceBytes) throw new Error("The project is too large to run.");
     if (!result.length) throw new Error("There are no files to compile.");
@@ -283,7 +293,7 @@ export class Room {
         if (!isClassName(message.mainClass)) {
           return this.sendControl(conn, { type: "notice", message: "That is not a valid class name." });
         }
-        void this.run(message.mainClass, this.nameOf(conn));
+        void this.run(message.mainClass, this.nameOf(conn), message.backupId);
         return;
       case "stop":
         if (!this.activeRun) return;
@@ -325,7 +335,7 @@ export class Room {
     this.sendControl("all", { type: "problems", problems });
   }
 
-  private async run(mainClass: string, startedBy: string) {
+  private async run(mainClass: string, startedBy: string, backupId?: string) {
     const run = (this.activeRun = { abort: new AbortController(), handle: null as RunHandle | null });
     const { signal } = run.abort;
     let startedAt = Date.now();
@@ -334,10 +344,11 @@ export class Room {
 
     try {
       // Taken now, before any await, so the run matches what its starter saw.
-      const files = this.snapshot();
+      const backup = backupId === undefined ? null : this.backup(backupId);
+      const files = this.validate(backup?.files ?? this.liveFiles());
       this.setProblems([]);
-      this.setStatus({ phase: this.limiter.busy ? "queued" : "compiling", mainClass, startedBy });
-      this.log("system", `${startedBy} ran ${mainClass}\n`);
+      this.setStatus({ phase: this.limiter.busy ? "queued" : "compiling", mainClass, backup: backup?.name ?? null, startedBy });
+      this.log("system", `${startedBy} ran ${mainClass}${backup ? ` from backup "${backup.name}"` : ""}\n`);
 
       const unavailable = await this.prepareRunner();
       if (unavailable) throw new Error(unavailable);
@@ -346,7 +357,8 @@ export class Room {
       this.setStatus({ phase: "compiling" });
 
       const compiled = await this.runner.compile(files, signal);
-      this.setProblems(parseDiagnostics(compiled.diagnostics));
+      // Editor markers belong to the live files; a backup's errors show in the console only.
+      if (!backup) this.setProblems(parseDiagnostics(compiled.diagnostics));
       if (compiled.diagnostics) this.log("stderr", compiled.diagnostics);
 
       if (!compiled.program) {

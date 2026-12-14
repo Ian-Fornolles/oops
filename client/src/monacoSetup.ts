@@ -40,4 +40,8 @@ export const editorOptions: editor.IStandaloneEditorConstructionOptions = {
   tabSize: 4,
   padding: { top: 10 },
   fixedOverflowWidgets: true,
+  // Our own provider already knows the names in the file.
+  wordBasedSuggestions: "off",
+  // Monaco turns the last option on by itself once any other is given.
+  suggest: { showStatusBar: true, snippetsPreventQuickSuggestions: false },
 };

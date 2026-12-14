@@ -7,7 +7,7 @@ import * as Y from "yjs";
 import { javaPathError, pathKey } from "../../../shared/java.ts";
 import {
   CLOSE_PROTOCOL_ERROR, CLOSE_ROOM_FULL, CLOSE_ROOM_TOO_LARGE, MSG_AWARENESS, MSG_CONTROL, MSG_SYNC,
-  type ClientControl, type ConsoleEntry, type Presence, type Problem, type RunnerInfo, type RunStatus, type ServerControl,
+  type Backup, type ClientControl, type ConsoleEntry, type Presence, type Problem, type RunnerInfo, type RunStatus, type ServerControl,
 } from "../../../shared/protocol.ts";
 import { resolveColorClash } from "./presence.ts";
 
@@ -42,6 +42,7 @@ export interface RoomState {
 export class RoomSession {
   readonly doc = new Y.Doc();
   readonly files = this.doc.getMap<Y.Map<unknown>>("files");
+  readonly backups = this.doc.getMap<Backup>("backups");
   readonly awareness = new awarenessProtocol.Awareness(this.doc);
   readonly roomId: string;
 
@@ -51,7 +52,7 @@ export class RoomSession {
     fatal: null,
     notice: null,
     runner: null,
-    run: { phase: "idle", mainClass: null, startedBy: null, outcome: null },
+    run: { phase: "idle", mainClass: null, backup: null, startedBy: null, outcome: null },
     console: [],
     problems: [],
   };
@@ -144,13 +145,20 @@ export class RoomSession {
   }
 
   createFile(path: string): string {
-    const id = crypto.getRandomValues(new Uint32Array(3)).reduce((s, n) => s + n.toString(36), "");
     const folders = path.split("/");
     const name = folders.pop()!.replace(/\.java$/, "");
     const pkg = folders.length ? `package ${folders.join(".")};\n\n` : "";
-    const content = new Y.Text(`${pkg}public class ${name} {\n\n}\n`);
-    this.files.set(id, new Y.Map<unknown>([["path", path], ["content", content]]));
+    return this.addFile(path, `${pkg}public class ${name} {\n\n}\n`);
+  }
+
+  addFile(path: string, content: string): string {
+    const id = this.newId();
+    this.files.set(id, new Y.Map<unknown>([["path", path], ["content", new Y.Text(content)]]));
     return id;
+  }
+
+  newId(): string {
+    return crypto.getRandomValues(new Uint32Array(3)).reduce((id, n) => id + n.toString(36), "");
   }
 
   renameFile(fileId: string, path: string) {

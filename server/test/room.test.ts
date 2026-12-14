@@ -181,6 +181,28 @@ test("a run compiles the latest edits and streams to everyone, including late jo
   a.close(); b.close(); late.close();
 });
 
+test("a backup runs its own copy and leaves live files and markers alone", async () => {
+  const { a, b } = await pair();
+  const files = [{ path: "Old.java", content: "class Old {}" }];
+  a.doc.getMap("backups").set("b1", { name: "Monday", by: "Ada", at: 1, files });
+  a.text("main").insert(0, "// live\n");
+  a.send({ type: "run", mainClass: "Old", backupId: "b1" });
+  await until("both see where it came from", () => [a, b].every((c) => c.output().includes('Ada ran Old from backup "Monday"\nready')));
+  assert.deepEqual(compiled, files);
+  assert.deepEqual(b.paths(), ["Main.java"]);
+  a.send({ type: "eof" });
+  await until("it ends", () => a.control.some((m) => m.type === "status" && m.status.outcome));
+
+  compiled = [];
+  a.send({ type: "run", mainClass: "Old", backupId: "gone" });
+  await until("a missing backup is refused", () => b.output().includes("That backup no longer exists."));
+  a.doc.getMap("backups").set("evil", { name: "x", by: "x", at: 1, files: [{ path: "../x.java", content: "" }, null] });
+  a.send({ type: "run", mainClass: "Old", backupId: "evil" });
+  await until("a hostile backup is refused", () => b.output().includes("../x.java:"));
+  assert.deepEqual(compiled, []);
+  a.close(); b.close();
+});
+
 test("hostile file names never reach the runner", async () => {
   const { a, b } = await pair();
   compiled = [];

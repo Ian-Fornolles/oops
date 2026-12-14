@@ -1,6 +1,7 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import * as Y from "yjs";
 import { findMainClass } from "../../../shared/java.ts";
+import type { Backup } from "../../../shared/protocol.ts";
 import { listPeers, type Peer } from "./presence.ts";
 import type { RoomSession } from "./session.ts";
 
@@ -30,6 +31,19 @@ export function useFiles(session: RoomSession): FileEntry[] {
     return () => session.files.unobserveDeep(onEvents);
   }, [session]);
   return files;
+}
+
+/** Backups, newest first. */
+export function useBackups(session: RoomSession): [string, Backup][] {
+  const [backups, setBackups] = useState<[string, Backup][]>([]);
+  useEffect(() => {
+    const read = () =>
+      setBackups([...session.backups.entries()].filter(([, b]) => Array.isArray(b?.files)).sort(([, a], [, b]) => b.at - a.at));
+    read();
+    session.backups.observe(read);
+    return () => session.backups.unobserve(read);
+  }, [session]);
+  return backups;
 }
 
 /** Runnable classes by file id, recomputed shortly after edits settle. */

@@ -128,6 +128,14 @@ What a CRDT does **not** solve:
 - **Delete against edit.** Delete wins, and edits others were making to that file are lost. The UI asks before deleting.
 - **Console order.** A CRDT is a poor fit for an append-only log, so the server owns the console.
 
+### Autocomplete
+
+Suggestions are worked out in each browser, so they cost the server nothing. `client/src/java/complete.ts` reads the project's files and an index of common Java 21 packages (`jdk.json`). It knows variables, types, generics and other files' classes, but it is not a compiler: complex expressions may get no suggestions, and errors still appear only when you run. Rebuild the index with `java client/tools/GenerateApiIndex.java 21 client/src/java/jdk.json`.
+
+### Backups
+
+A backup is a copy of every file, kept in the room's shared document but apart from the live files. Running one never touches the live files or their error markers. Restoring one backs up the current files first. A room keeps 20. Backups live in the room, so download the ones that matter.
+
 ### The sandbox
 
 Compiling and running use separate throwaway containers. Sources go in and class files come out through stdin and stdout, so nothing on the host is mounted. Each container has no network, a read-only root, small in-memory scratch space, a non-root user, no capabilities, and limits on memory, CPU and processes. The server enforces time and output limits, with a second timeout inside the container in case the server dies.
@@ -159,9 +167,9 @@ Compiling and running use separate throwaway containers. Sources go in and class
 
 ## Next steps
 
-1. **Autocomplete and live errors.** Run Eclipse JDT LS per active room in a sandbox, write the Yjs files to its workspace, and bridge LSP over a WebSocket to Monaco. It needs roughly 1 GB of memory per room, so start it on demand and stop it when idle. This is the biggest step towards feeling like Eclipse.
+1. **Live errors and full code intelligence.** Run Eclipse JDT LS per active room in a sandbox, write the Yjs files to its workspace, and bridge LSP over a WebSocket to Monaco. It needs roughly 1 GB of memory per room, so start it on demand and stop it when idle. This is the biggest step towards feeling like Eclipse.
 2. **Step debugging.** Start `java` with JDWP, attach Microsoft's `java-debug` adapter (it plugs into JDT LS) inside the sandbox, and speak DAP to the UI. Keep breakpoints as Yjs relative positions so they move with edits, and decide who controls stepping.
-3. **Projects.** Maven or Gradle support through an allow-listed dependency proxy, since sandboxes have no network. Then JUnit results and zip import and export.
-4. **History.** Periodic named snapshots with diff and restore, which also covers accidental deletes.
+3. **Projects.** Maven or Gradle support through an allow-listed dependency proxy, since sandboxes have no network. Then JUnit results and zip import.
+4. **History.** Automatic backups and a diff view.
 5. **Scale.** Rooms live in one process. Route by room id, or share updates through Redis, and move snapshots to a database.
 6. **Faster runs.** Keep a small pool of warm containers and reuse class files when sources have not changed.

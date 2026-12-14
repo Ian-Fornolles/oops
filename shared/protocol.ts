@@ -46,9 +46,22 @@ export interface RunOutcome {
   durationMs: number;
 }
 
+/** A copy of every file, stored whole in the Yjs document's "backups" map and never edited. */
+export interface Backup {
+  name: string;
+  by: string;
+  /** Milliseconds since 1970. */
+  at: number;
+  files: { path: string; content: string }[];
+}
+
+export const MAX_BACKUPS = 20;
+
 export interface RunStatus {
   phase: "idle" | "queued" | "compiling" | "running";
   mainClass: string | null;
+  /** Name of the backup being run, or null for the live files. */
+  backup: string | null;
   startedBy: string | null;
   /** Result of the most recent run; null before the first run. */
   outcome: RunOutcome | null;
@@ -61,7 +74,7 @@ export interface RunnerInfo {
 }
 
 export type ClientControl =
-  | { type: "run"; mainClass: string }
+  | { type: "run"; mainClass: string; backupId?: string }
   | { type: "stop" }
   | { type: "stdin"; text: string }
   | { type: "eof" }

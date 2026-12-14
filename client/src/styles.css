@@ -140,6 +140,19 @@ input::placeholder { color: #7d8494; }
 .problems .message { white-space: pre-wrap; overflow-wrap: anywhere; }
 .problems .where { color: var(--muted); margin-left: auto; }
 
+.count.plain { background: var(--raised); color: var(--text); }
+.backups { flex: 1; min-height: 0; overflow: auto; background: var(--bg); }
+.backups form { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--line); }
+.backups form input { width: 220px; background: var(--panel); }
+.backups li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px 12px; }
+.backups li:hover { background: var(--panel); }
+.backups li.empty { color: var(--muted); padding: 12px; }
+.backups li.confirm-row { background: #2b2325; }
+.backups li button { padding: 3px 10px; }
+.backup-name { flex: 1 1 200px; min-width: 0; overflow-wrap: anywhere; }
+.backup-name strong { display: block; font-weight: 600; }
+.backup-name small { font-size: 12px; color: var(--muted); }
+
 .status-bar { grid-area: status; display: flex; gap: 18px; padding: 3px 12px; font-size: 12px; color: var(--muted); background: var(--panel); border-top: 1px solid var(--line); }
 .status-bar .warning { color: var(--accent); }
 .position { margin-left: auto; font-variant-numeric: tabular-nums; }

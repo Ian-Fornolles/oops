@@ -1,7 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import type { ConsoleEntry, Problem, RunOutcome, RunStatus } from "../../../shared/protocol.ts";
-import { useRoomState } from "../collab/hooks.ts";
+import { useBackups, useRoomState } from "../collab/hooks.ts";
 import type { RoomSession } from "../collab/session.ts";
+import { BackupsPanel } from "./BackupsPanel.tsx";
 
 const OUTCOMES: Record<RunOutcome["kind"], { label: string; tone: "good" | "bad" | "muted" }> = {
   success: { label: "Finished", tone: "good" },
@@ -15,10 +16,11 @@ const OUTCOMES: Record<RunOutcome["kind"], { label: string; tone: "good" | "bad"
 };
 
 function describe(run: RunStatus): { label: string; tone: string } {
+  const what = run.backup === null ? run.mainClass : `${run.mainClass} from a backup`;
   switch (run.phase) {
     case "queued": return { label: "Waiting for a free sandbox", tone: "busy" };
-    case "compiling": return { label: `Compiling ${run.mainClass}`, tone: "busy" };
-    case "running": return { label: `Running ${run.mainClass}`, tone: "busy" };
+    case "compiling": return { label: `Compiling ${what}`, tone: "busy" };
+    case "running": return { label: `Running ${what}`, tone: "busy" };
   }
   if (!run.outcome) return { label: "Ready", tone: "muted" };
   const { label, tone } = OUTCOMES[run.outcome.kind];
@@ -29,7 +31,8 @@ function describe(run: RunStatus): { label: string; tone: string } {
 
 export function ConsolePanel({ session, onOpenProblem }: { session: RoomSession; onOpenProblem(problem: Problem): void }) {
   const { console: entries, problems, run, connection } = useRoomState(session);
-  const [tab, setTab] = useState<"console" | "problems">("console");
+  const [tab, setTab] = useState<"console" | "problems" | "backups">("console");
+  const backups = useBackups(session);
   const status = describe(run);
 
   // A new run is about its output.
@@ -45,11 +48,16 @@ export function ConsolePanel({ session, onOpenProblem }: { session: RoomSession;
           <button role="tab" aria-selected={tab === "problems"} onClick={() => setTab("problems")}>
             Problems{problems.length > 0 && <span className="count">{problems.length}</span>}
           </button>
+          <button role="tab" aria-selected={tab === "backups"} onClick={() => setTab("backups")}>
+            Backups{backups.length > 0 && <span className="count plain">{backups.length}</span>}
+          </button>
         </div>
         <span className={`run-status ${status.tone}`} role="status">{status.label}</span>
         <button className="link" disabled={!entries.length} onClick={() => session.control({ type: "clear" })}>Clear for everyone</button>
       </header>
-      {tab === "console" ? <Output entries={entries} /> : <Problems problems={problems} onOpen={onOpenProblem} />}
+      {tab === "console" && <Output entries={entries} />}
+      {tab === "problems" && <Problems problems={problems} onOpen={onOpenProblem} />}
+      {tab === "backups" && <BackupsPanel session={session} />}
       {run.phase === "running" && <InputLine session={session} disabled={connection !== "online"} />}
     </section>
   );
