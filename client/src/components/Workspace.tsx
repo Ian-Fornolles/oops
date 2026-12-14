@@ -3,7 +3,7 @@ import type { Problem } from "../../../shared/protocol.ts";
 import { currentFiles, downloadZip, saveNow } from "../collab/backups.ts";
 import { useFiles, useMainClasses, usePeers, useRoomState, useSaves, type FileEntry } from "../collab/hooks.ts";
 import { listPeers, randomColor, type Peer } from "../collab/presence.ts";
-import { RoomSession } from "../collab/session.ts";
+import { packageOfPath, RoomSession } from "../collab/session.ts";
 import { CodeEditor, type RevealTarget } from "./CodeEditor.tsx";
 import { ConsolePanel } from "./ConsolePanel.tsx";
 import { FileExplorer } from "./FileExplorer.tsx";
@@ -220,16 +220,20 @@ interface TabsProps {
 
 function Tabs({ files, peers, openIds, activeId, onOpen, onClose }: TabsProps) {
   const paths = useMemo(() => new Map(files.map((f) => [f.id, f.path])), [files]);
+  const nameOf = (id: string) => paths.get(id)?.split("/").at(-1);
   return (
     <div className="tabs" role="tablist" aria-label="Open files">
       {openIds.map((id) => {
         const path = paths.get(id);
         if (!path) return null;
         const name = path.slice(path.lastIndexOf("/") + 1);
+        // Every package tends to have a Main.java, so say whose it is when two are open.
+        const isAmbiguous = openIds.some((other) => other !== id && nameOf(other) === name);
+        const label = isAmbiguous && path !== name ? `${name} · ${packageOfPath(path)}` : name;
         return (
           <div key={id} role="presentation" className={`tab ${id === activeId ? "active" : ""}`} onAuxClick={(e) => e.button === 1 && onClose(id)}>
             <button role="tab" aria-selected={id === activeId} title={path} onClick={() => onOpen(id)}>
-              {name}
+              {label}
               {peers.filter((p) => !p.isSelf && p.fileId === id).map((p) => (
                 <span key={p.clientId} className="dot" style={{ background: p.color }} title={p.name} />
               ))}

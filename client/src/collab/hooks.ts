@@ -1,6 +1,6 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import * as Y from "yjs";
-import { findMainClass } from "../../../shared/java.ts";
+import { findMainClass, javaPackageError } from "../../../shared/java.ts";
 import type { Backup } from "../../../shared/protocol.ts";
 import { autosave, hasUnsavedChanges, newestBackup } from "./backups.ts";
 import { listPeers, type Peer } from "./presence.ts";
@@ -32,6 +32,18 @@ export function useFiles(session: RoomSession): FileEntry[] {
     return () => session.files.unobserveDeep(onEvents);
   }, [session]);
   return files;
+}
+
+/** Names of packages made with New package, including empty ones. */
+export function usePackages(session: RoomSession): string[] {
+  const [packages, setPackages] = useState<string[]>([]);
+  useEffect(() => {
+    const read = () => setPackages([...session.packages.keys()].filter((name) => !javaPackageError(name)));
+    read();
+    session.packages.observe(read);
+    return () => session.packages.unobserve(read);
+  }, [session]);
+  return packages;
 }
 
 /** Backups, newest first. */

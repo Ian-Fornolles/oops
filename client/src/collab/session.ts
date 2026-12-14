@@ -4,7 +4,7 @@ import { IndexeddbPersistence } from "y-indexeddb";
 import * as awarenessProtocol from "y-protocols/awareness";
 import * as syncProtocol from "y-protocols/sync";
 import * as Y from "yjs";
-import { javaPathError, pathKey } from "../../../shared/java.ts";
+import { javaPackageError, javaPathError, pathKey } from "../../../shared/java.ts";
 import {
   CLOSE_PROTOCOL_ERROR, CLOSE_ROOM_FULL, CLOSE_ROOM_TOO_LARGE, MSG_AWARENESS, MSG_CONTROL, MSG_SYNC,
   type Backup, type ClientControl, type ConsoleEntry, type Presence, type Problem, type RunnerInfo, type RunStatus, type ServerControl,
@@ -43,6 +43,8 @@ export class RoomSession {
   readonly doc = new Y.Doc();
   readonly files = this.doc.getMap<Y.Map<unknown>>("files");
   readonly backups = this.doc.getMap<Backup>("backups");
+  /** Packages made with New package, by name, so they stay listed while empty. */
+  readonly packages = this.doc.getMap<boolean>("packages");
   readonly awareness = new awarenessProtocol.Awareness(this.doc);
   readonly roomId: string;
 
@@ -149,6 +151,39 @@ export class RoomSession {
     const name = folders.pop()!.replace(/\.java$/, "");
     const pkg = folders.length ? `package ${folders.join(".")};\n\n` : "";
     return this.addFile(path, `${pkg}public class ${name} {\n\n}\n`);
+  }
+
+  /** Explains why a package cannot be created, or returns null. */
+  packageError(name: string): string | null {
+    const problem = javaPackageError(name);
+    if (problem) return problem;
+    const existing = this.packageNames().find((other) => other.toLowerCase() === name.toLowerCase());
+    return existing === undefined ? null : `${existing} already exists.`;
+  }
+
+  packageNames(): string[] {
+    const used = [...this.files.keys()].map((id) => packageOfPath(this.path(id) ?? ""));
+    return [...new Set([...this.packages.keys(), ...used])].filter(Boolean);
+  }
+
+  /** Makes a package with a small program in it, ready to run, and returns that file's id. */
+  createPackage(name: string): string {
+    const lines = [
+      `package ${name};`, "", "public class Main {", "    public static void main(String[] args) {",
+      `        System.out.println("Hello from ${name}!");`, "    }", "}", "",
+    ];
+    return this.doc.transact(() => {
+      this.packages.set(name, true);
+      return this.addFile(`${name.replaceAll(".", "/")}/Main.java`, lines.join("\n"));
+    });
+  }
+
+  /** Deletes a package and the files directly in it. */
+  deletePackage(name: string) {
+    this.doc.transact(() => {
+      this.packages.delete(name);
+      for (const id of [...this.files.keys()]) if (packageOfPath(this.path(id) ?? "") === name) this.files.delete(id);
+    });
   }
 
   addFile(path: string, content: string): string {
@@ -270,6 +305,8 @@ export class RoomSession {
     }
   }
 }
+
+export const packageOfPath = (path: string) => path.split("/").slice(0, -1).join(".");
 
 /** Appends entries, joining neighbours of the same stream and dropping the oldest text past the limit. */
 function merge(existing: ConsoleEntry[], added: ConsoleEntry[]): ConsoleEntry[] {

@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from "react";
+import { setScene } from "./ambience.ts";
 import { JoinForm, Landing } from "./components/Landing.tsx";
 
 // Keeps Monaco out of the landing page's download.
@@ -20,6 +21,9 @@ export function App() {
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
   }, []);
+
+  const isInRoom = Boolean(roomId && name);
+  useEffect(() => setScene(isInRoom ? "workspace" : "menu"), [isInRoom]);
 
   const confirm = (value: string) => {
     sessionStorage.setItem(CONFIRMED, value);

@@ -144,6 +144,14 @@ Running a copy never touches the live files or their error markers. Restoring on
 
 The start page lists rooms opened in that browser. If the server has lost a room, opening it from there still offers the browser's copy as a download.
 
+### Packages
+
+**New package** in the file list makes a package with its own runnable `Main`. A run compiles only the package of the class being run, plus packages its code mentions, so unfinished code in somebody else's package does not get in the way. `filesToRun` in `shared/java.ts` decides this.
+
+### Background sound
+
+`client/src/ambience.ts` makes wind, leaves and, on the menu pages, throat singing from noise and oscillators; there are no recordings. It fades out in hidden tabs. Browsers allow sound only after a click or key press.
+
 ### The sandbox
 
 Compiling and running use separate throwaway containers. Sources go in and class files come out through stdin and stdout, so nothing on the host is mounted. Each container has no network, a read-only root, small in-memory scratch space, a non-root user, no capabilities, and limits on memory, CPU and processes. The server enforces time and output limits, with a second timeout inside the container in case the server dies.

@@ -1,8 +1,8 @@
 import { useState, type KeyboardEvent } from "react";
 import type { Problem } from "../../../shared/protocol.ts";
-import type { FileEntry } from "../collab/hooks.ts";
+import { usePackages, type FileEntry } from "../collab/hooks.ts";
 import type { Peer } from "../collab/presence.ts";
-import type { RoomSession } from "../collab/session.ts";
+import { packageOfPath, type RoomSession } from "../collab/session.ts";
 import { CloseIcon, JavaIcon, PencilIcon, PlusIcon, TrashIcon } from "./icons.tsx";
 
 interface Props {
@@ -14,18 +14,25 @@ interface Props {
   onOpen(id: string): void;
 }
 
-type Editing = { kind: "new" } | { kind: "rename" | "delete"; id: string } | null;
+type Editing =
+  | { kind: "new" | "new-package" }
+  | { kind: "rename" | "delete"; id: string }
+  | { kind: "new-in" | "delete-package"; name: string }
+  | null;
 
-const packageOf = (path: string) => path.split("/").slice(0, -1).join(".");
+// "Foo" clearly means Foo.java.
+const asFile = (typed: string) => (!typed || typed.endsWith(".java") ? typed : `${typed}.java`);
+// com/acme is how the same package looks as folders.
+const asPackage = (typed: string) => typed.replaceAll("/", ".").replace(/\.$/, "");
 
 export function FileExplorer({ session, files, peers, problems, activeId, onOpen }: Props) {
   const [editing, setEditing] = useState<Editing>(null);
   const done = () => setEditing(null);
 
   // Like Eclipse's package explorer: packages are flat groups, not nested folders.
-  const packages = new Map<string, FileEntry[]>();
+  const packages = new Map<string, FileEntry[]>(usePackages(session).map((name) => [name, []]));
   for (const file of files) {
-    const name = packageOf(file.path);
+    const name = packageOfPath(file.path);
     packages.set(name, [...(packages.get(name) ?? []), file]);
   }
   const ordered = [...packages].sort(([a], [b]) => a.localeCompare(b));
@@ -45,6 +52,7 @@ export function FileExplorer({ session, files, peers, problems, activeId, onOpen
           key={file.id}
           label={`New path for ${file.path}`}
           initial={file.path}
+          complete={asFile}
           validate={(path) => session.pathError(path, file.id)}
           onSubmit={(path) => {
             session.renameFile(file.id, path);
@@ -91,6 +99,34 @@ export function FileExplorer({ session, files, peers, problems, activeId, onOpen
     );
   };
 
+  const packageHeader = (name: string, count: number) => {
+    if (!name) return <h3>(default package)</h3>;
+    if (editing?.kind === "delete-package" && editing.name === name) {
+      const remove = () => {
+        session.deletePackage(name);
+        done();
+      };
+      return (
+        <div className="confirm" onKeyDown={(e) => e.key === "Escape" && done()}>
+          <span>Delete {name}{count > 0 && ` and its ${count === 1 ? "file" : `${count} files`}`} for everyone?</span>
+          <button autoFocus className="danger" onClick={remove}>Delete</button>
+          <button onClick={done}>Keep</button>
+        </div>
+      );
+    }
+    return (
+      <div className="package">
+        <h3 title={name}>{name}</h3>
+        <button className="icon" title={`New class in ${name}`} aria-label={`New class in ${name}`} onClick={() => setEditing({ kind: "new-in", name })}>
+          <PlusIcon />
+        </button>
+        <button className="icon" title={`Delete ${name}`} aria-label={`Delete package ${name}`} onClick={() => setEditing({ kind: "delete-package", name })}>
+          <TrashIcon />
+        </button>
+      </div>
+    );
+  };
+
   return (
     <nav className="explorer" aria-label="Project files">
       <header>
@@ -106,6 +142,7 @@ export function FileExplorer({ session, files, peers, problems, activeId, onOpen
               label="New file path"
               initial=""
               hint="Helper.java or com/acme/Helper.java"
+              complete={asFile}
               validate={(path) => session.pathError(path)}
               onSubmit={(path) => {
                 onOpen(session.createFile(path));
@@ -117,10 +154,47 @@ export function FileExplorer({ session, files, peers, problems, activeId, onOpen
         )}
         {ordered.map(([name, entries]) => (
           <section key={name}>
-            <h3>{name || "(default package)"}</h3>
-            <ul>{entries.map(row)}</ul>
+            {packageHeader(name, entries.length)}
+            <ul>
+              {editing?.kind === "new-in" && editing.name === name && (
+                <PathInput
+                  label={`New class in ${name}`}
+                  initial=""
+                  hint="Helper.java"
+                  complete={(typed) => typed && `${name.replaceAll(".", "/")}/${asFile(typed)}`}
+                  validate={(path) => session.pathError(path)}
+                  onSubmit={(path) => {
+                    onOpen(session.createFile(path));
+                    done();
+                  }}
+                  onCancel={done}
+                />
+              )}
+              {entries.map(row)}
+              {!entries.length && editing?.kind !== "new-in" && <li className="empty">Empty</li>}
+            </ul>
           </section>
         ))}
+        {editing?.kind === "new-package" ? (
+          <ul>
+            <PathInput
+              label="New package name"
+              initial=""
+              hint="mygame or com.acme.game"
+              complete={asPackage}
+              validate={(name) => session.packageError(name)}
+              onSubmit={(name) => {
+                onOpen(session.createPackage(name));
+                done();
+              }}
+              onCancel={done}
+            />
+          </ul>
+        ) : (
+          <button className="link new-package" title="A package of your own, with its own program to run" onClick={() => setEditing({ kind: "new-package" })}>
+            <PlusIcon /> New package
+          </button>
+        )}
         {!files.length && editing?.kind !== "new" && (
           <p className="empty">
             No files here. If the server restarted, they return when someone who worked in this room opens it. <button className="link" onClick={() => setEditing({ kind: "new" })}>Create a file</button>
@@ -135,19 +209,19 @@ interface PathInputProps {
   label: string;
   initial: string;
   hint?: string;
+  /** Turns what was typed into the full path or name. */
+  complete(typed: string): string;
   validate(path: string): string | null;
   onSubmit(path: string): void;
   onCancel(): void;
 }
 
-function PathInput({ label, initial, hint, validate, onSubmit, onCancel }: PathInputProps) {
+function PathInput({ label, initial, hint, complete, validate, onSubmit, onCancel }: PathInputProps) {
   const [value, setValue] = useState(initial);
   const [error, setError] = useState<string | null>(null);
 
   const submit = () => {
-    const trimmed = value.trim();
-    // "Foo" clearly means Foo.java.
-    const path = !trimmed || trimmed.endsWith(".java") ? trimmed : `${trimmed}.java`;
+    const path = complete(value.trim());
     if (initial && path === initial) return onCancel();
     const problem = validate(path);
     if (problem) setError(problem);

@@ -16,3 +16,5 @@ export const JavaIcon = icon(<path d="M9.5 4v5.2a2 2 0 0 1-4 0" stroke="var(--ac
 export const SaveIcon = icon(<path d="M3 3h8l2 2v8H3V3ZM5 3v4h5V3M5 13v-3h6v3" />);
 export const SoundOnIcon = icon(<path d="M2 6h2l4-3v10L4 10H2V6ZM11 6v4M14 4v8" />);
 export const SoundOffIcon = icon(<path d="M2 6h2l4-3v10L4 10H2V6ZM11 6l4 4M15 6l-4 4" />);
+export const WindOnIcon = icon(<path d="M2 6h8V3H8M2 9h11v3h-2M2 12h5" />);
+export const WindOffIcon = icon(<path d="M2 6h5M2 9h4M2 12h3M9 6l5 5M14 6l-5 5" />);

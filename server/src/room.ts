@@ -4,7 +4,7 @@ import type { WebSocket } from "ws";
 import * as awarenessProtocol from "y-protocols/awareness";
 import * as syncProtocol from "y-protocols/sync";
 import * as Y from "yjs";
-import { isClassName, javaPathError, pathKey } from "../../shared/java.ts";
+import { filesToRun, isClassName, javaPathError, pathKey } from "../../shared/java.ts";
 import {
   CLOSE_PROTOCOL_ERROR, CLOSE_ROOM_TOO_LARGE, MSG_AWARENESS, MSG_CONTROL, MSG_SYNC,
   type Backup, type ClientControl, type ConsoleEntry, type OutcomeKind, type Presence, type Problem, type RunStatus,
@@ -345,7 +345,7 @@ export class Room {
     try {
       // Taken now, before any await, so the run matches what its starter saw.
       const backup = backupId === undefined ? null : this.backup(backupId);
-      const files = this.validate(backup?.files ?? this.liveFiles());
+      const files = filesToRun(mainClass, this.validate(backup?.files ?? this.liveFiles()));
       this.setProblems([]);
       this.setStatus({ phase: this.limiter.busy ? "queued" : "compiling", mainClass, backup: backup?.name ?? null, startedBy });
       this.log("system", `${startedBy} ran ${mainClass}${backup ? ` from backup "${backup.name}"` : ""}\n`);
