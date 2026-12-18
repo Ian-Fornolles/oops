@@ -1,24 +1,14 @@
 /**
- * The site's background sound, made in the browser from noise and oscillators: wind and
- * rustling leaves everywhere, and throat singing over them on the menu pages.
+ * The site's background sound: a recording of wind in cottonwood trees everywhere, and
+ * throat singing over it on the menu pages, made in the browser from oscillators.
  */
+import windUrl from "./assets/wind.mp3";
 import { audioContext, createSwitch, isMuted, LOUDNESS, output } from "./sounds.ts";
 
 // People who had already turned sounds off do not get surprised by wind.
 export const ambienceSwitch = createSwitch("oops.ambience", !isMuted());
 
 type Scene = "menu" | "workspace";
-
-/** Adds a slow wave to a parameter. */
-function sway(audio: BaseAudioContext, hz: number, depth: number, ...params: AudioParam[]) {
-  const wave = audio.createOscillator();
-  wave.frequency.value = hz;
-  const amount = audio.createGain();
-  amount.gain.value = depth;
-  wave.connect(amount);
-  for (const param of params) amount.connect(param);
-  wave.start();
-}
 
 function filter(audio: BaseAudioContext, type: BiquadFilterType, frequency: number, q = 0.7) {
   const node = audio.createBiquadFilter();
@@ -34,62 +24,29 @@ function gain(audio: BaseAudioContext, value: number) {
   return node;
 }
 
-/** A looping stereo sound; `fill` writes one channel. */
-function loop(audio: BaseAudioContext, seconds: number, fill: (samples: Float32Array) => void) {
-  const buffer = audio.createBuffer(2, Math.floor(audio.sampleRate * seconds), audio.sampleRate);
-  fill(buffer.getChannelData(0));
-  fill(buffer.getChannelData(1));
-  const source = audio.createBufferSource();
-  source.buffer = buffer;
-  source.loop = true;
-  source.start();
-  return source;
+// The recording repeats every 104 seconds and runs a little longer than that, so the loop can
+// turn inside it, away from the silence that MP3 adds at both ends.
+const WIND_PERIOD = 104;
+const LOOP_START = 0.5;
+
+export async function loadWind(audio: BaseAudioContext): Promise<AudioBuffer> {
+  const response = await fetch(windUrl);
+  if (!response.ok) throw new Error(`The wind recording did not load (${response.status})`);
+  return audio.decodeAudioData(await response.arrayBuffer());
 }
 
-export function startWind(audio: BaseAudioContext, to: AudioNode) {
-  const air = loop(audio, 7, (samples) => {
-    for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
-  });
-  // One gust moves the wind and the leaves together. The speeds never line up, so it does not sound looped.
-  const gust = gain(audio, 0.62);
-  const rustle = gain(audio, 0.55);
-  sway(audio, 0.053, 0.16, gust.gain, rustle.gain);
-  sway(audio, 0.131, 0.12, gust.gain, rustle.gain);
-
-  const rush = filter(audio, "bandpass", 420, 0.6);
-  sway(audio, 0.071, 130, rush.frequency);
-  air.connect(rush).connect(gain(audio, 0.75)).connect(gust);
-
-  // The moan and the thin whistle of wind around something solid.
-  const moan = filter(audio, "bandpass", 560, 7);
-  sway(audio, 0.083, 170, moan.frequency);
-  sway(audio, 0.21, 60, moan.frequency);
-  air.connect(moan).connect(gain(audio, 1.3)).connect(gust);
-  const whistle = filter(audio, "bandpass", 1250, 18);
-  sway(audio, 0.061, 260, whistle.frequency);
-  air.connect(whistle).connect(gain(audio, 0.5)).connect(gust);
-  gust.connect(to);
-
-  // Leaves: hundreds of tiny dry scrapes, bunched together the way a branch moves.
-  const leaves = loop(audio, 13, (samples) => {
-    const rate = audio.sampleRate;
-    for (let branch = 0; branch < 24; branch++) {
-      const middle = Math.random() * samples.length;
-      const spread = rate * (0.1 + Math.random() * 0.5);
-      for (let leaf = 0; leaf < 60; leaf++) {
-        const start = Math.floor(middle + (Math.random() + Math.random() - 1) * spread);
-        const length = Math.floor(rate * (0.004 + Math.random() * 0.03));
-        const volume = 0.1 + Math.random() ** 3 * 0.9;
-        for (let i = 0; i < length; i++) {
-          // Wraps around, so the loop has no seam.
-          samples[(start + i + samples.length) % samples.length] += (Math.random() * 2 - 1) * volume * (1 - i / length) ** 2;
-        }
-      }
-    }
-  });
-  leaves.connect(filter(audio, "highpass", 1700)).connect(filter(audio, "lowpass", 8500)).connect(rustle);
-  air.connect(filter(audio, "bandpass", 5200, 0.8)).connect(gain(audio, 0.05)).connect(rustle);
-  rustle.connect(to);
+/** Plays the recording for ever, starting at `from` seconds into it. */
+export function startWind(audio: BaseAudioContext, to: AudioNode, recording: AudioBuffer, from: number) {
+  const source = audio.createBufferSource();
+  source.buffer = recording;
+  source.loop = true;
+  source.loopStart = LOOP_START;
+  source.loopEnd = LOOP_START + WIND_PERIOD;
+  const fade = gain(audio, 0);
+  fade.gain.setValueAtTime(0, audio.currentTime);
+  fade.gain.linearRampToValueAtTime(1, audio.currentTime + 3);
+  source.connect(fade).connect(to);
+  source.start(0, LOOP_START + (from % WIND_PERIOD));
 }
 
 const ROOT = 116.5; // the drone, a low B flat
@@ -178,8 +135,8 @@ export function singPhrase(audio: BaseAudioContext, to: AudioNode, start: number
 
 /** On the menu the wind steps back, so the singing is in front. */
 export const VOLUME: Record<Scene, { wind: number; chant: number }> = {
-  menu: { wind: 0.48, chant: 1.35 },
-  workspace: { wind: 1.5, chant: 0 },
+  menu: { wind: 0.6, chant: 1.35 },
+  workspace: { wind: 1, chant: 0 },
 };
 
 interface Player {
@@ -195,6 +152,8 @@ let player: Player | null = null;
 let nextPhrase = 0;
 let phrases = 0;
 
+const RETRY_MS = 30_000;
+
 const wanted = () => ambienceSwitch.isOn() && !document.hidden;
 
 function build(audio: AudioContext): Player {
@@ -203,10 +162,19 @@ function build(audio: AudioContext): Player {
   master.connect(gain(audio, 1 / LOUDNESS)).connect(output(audio));
   const wind = gain(audio, VOLUME[scene].wind);
   wind.connect(master);
-  startWind(audio, wind);
+  addWind(audio, wind);
   const chant = gain(audio, 0);
   chant.connect(master);
   return { audio, master, wind, chant, hall: createHall(audio, chant) };
+}
+
+/** Fetched only once sound is really playing, so people who keep it off never download it. */
+function addWind(audio: AudioContext, to: AudioNode) {
+  loadWind(audio).then(
+    // Somewhere different each time, so a visit does not always open the same way.
+    (recording) => startWind(audio, to, recording, Math.random() * WIND_PERIOD),
+    () => void setTimeout(() => addWind(audio, to), RETRY_MS),
+  );
 }
 
 function update() {
@@ -233,7 +201,7 @@ function update() {
   }
 }
 
-/** Says which page is showing: menus have the chant, the editor only wind and leaves. */
+/** Says which page is showing: menus have the chant, the editor only wind. */
 export function setScene(next: Scene) {
   scene = next;
   update();

@@ -160,7 +160,9 @@ Admins can block an account from every room, which also disconnects it at once. 
 
 ### Background sound
 
-`client/src/ambience.ts` makes wind, leaves and, on the menu pages, throat singing from noise and oscillators; there are no recordings. It fades out in hidden tabs. Browsers allow sound only after a click or key press.
+`client/src/ambience.ts` loops a recording of wind in trees and, on the menu pages, adds throat singing made from oscillators. It fades out in hidden tabs. Browsers allow sound only after a click or key press, and the recording is downloaded only then.
+
+The recording, `client/src/assets/wind.mp3`, is cut from [Wind in Cottonwood Trees Utah](https://freesound.org/s/579250/) by Danjocross, released under [CC0](https://creativecommons.org/publicdomain/zero/1.0/). Two takes were levelled and blended so that it repeats without a seam.
 
 ### The sandbox
 
