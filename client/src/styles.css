@@ -185,6 +185,15 @@ body::before {
   opacity: 0; transition: opacity 0.6s;
 }
 .background.ready { opacity: 1; }
+/* On computer and tablet shapes the whole picture shows, stretched a little to fit. Goth's, whose
+   skull would look wrong, is cropped instead, and so is everything on phones and very wide screens. */
+@media (min-aspect-ratio: 13/10) and (max-aspect-ratio: 9/4) {
+  :root:not([data-theme="goth"]) body::before { background-size: 100% 100%; }
+  :root:not([data-theme="goth"]) .background { object-fit: fill; }
+}
+/* Where it is cropped, the campfire stays in view. */
+:root[data-theme="country"] body::before { background-position: 20% 80%; }
+:root[data-theme="country"] .background { object-position: 20% 80%; }
 option { background: var(--solid); }
 
 * { box-sizing: border-box; }
