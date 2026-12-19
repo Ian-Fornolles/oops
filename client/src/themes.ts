@@ -24,11 +24,15 @@ export function onThemeChange(listener: () => void) {
   return () => void listeners.delete(listener);
 }
 
-let hidden = false;
-/** Whether the hidden White Noise theme covers the site. It is never remembered. */
-export const isHiddenTheme = () => hidden;
-export function setHiddenTheme(on: boolean) {
-  hidden = on;
+/** The 3D places that can cover the site: the hidden White Noise theme, and the one behind Vaporwave's statue. */
+export type Place = "white-noise" | "dream";
+let place: Place | null = null;
+/** Where the visitor is, if not on the site itself. It is never remembered. */
+export const currentPlace = () => place;
+export const isAway = () => place !== null;
+export const isHiddenTheme = () => place === "white-noise";
+export function goTo(next: Place | null) {
+  place = next;
   for (const listener of listeners) listener();
 }
 

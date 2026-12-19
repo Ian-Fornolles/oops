@@ -1,4 +1,6 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { GoldenKey } from "../eggs/GoldenKey.tsx";
+import { keyring } from "../eggs/switches.ts";
 import type { ThemeId } from "../themes.ts";
 import { useTheme } from "./Logo.tsx";
 
@@ -14,13 +16,14 @@ const FACES: Record<ThemeId, ReactNode> = {
   country: <g fill="currentColor"><path d="m9 1.800 2.100 4.700 5.100.5-3.800 3.500 1 5.100L9 13l-4.400 2.600 1-5.100L1.800 7l5.100-.5L9 1.800Z" /><circle cx="9" cy="1.900" r="1.300" /><circle cx="16.100" cy="7" r="1.300" /><circle cx="13.400" cy="15.500" r="1.300" /><circle cx="4.600" cy="15.500" r="1.300" /><circle cx="1.900" cy="7" r="1.300" /></g>,
   // The setting sun
   vaporwave: <path fill="currentColor" d="M9 1.500A7.500 7.500 0 0 0 1.700 7.500h14.600A7.500 7.500 0 0 0 9 1.500ZM1.500 9h15c0 .5 0 1-.1 1.400H1.600C1.500 10 1.500 9.500 1.500 9Zm.8 3.300h13.400l-.9 1.400H3.200l-.9-1.400Zm2.600 3h8.200c-1.200.8-2.600 1.200-4.100 1.200s-2.900-.4-4.100-1.200Z" />,
-  // The choice between two pills, in one
-  matrix: <g transform="rotate(-45 9 9)"><path fill="#ff4d5e" d="M9 5H5a4 4 0 0 0 0 8h4Z" /><path fill="#4d9dff" d="M9 5h4a4 4 0 0 1 0 8H9Z" /><path stroke="#fff" strokeWidth="1.200" strokeLinecap="round" d="M5 7h7.500" opacity="0.7" /></g>,
+  // A gear
+  matrix: <g fill="currentColor">{Array.from({ length: 8 }, (_, i) => <path key={i} transform={`rotate(${i * 45} 9 9)`} d="M7.500 1h3l.6 3.500H6.900Z" />)}<path fillRule="evenodd" d="M9 3.300a5.700 5.700 0 1 0 0 11.400A5.700 5.700 0 0 0 9 3.300Zm0 3.200a2.500 2.500 0 1 1 0 5 2.500 2.500 0 0 1 0-5Z" /></g>,
 };
 
-/** One button that keeps everything else out of the way on a phone. */
+/** One button, at the top right, for everything that is not needed all the time. */
 export function SettingsMenu({ children, corner = false }: { children: ReactNode; corner?: boolean }) {
   const theme = useTheme();
+  const hasKey = useSyncExternalStore(keyring.onChange, keyring.isOn);
   const [isOpen, setIsOpen] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
   useEffect(() => {
@@ -41,7 +44,7 @@ export function SettingsMenu({ children, corner = false }: { children: ReactNode
       {isOpen && (
         <>
           <div className="scrim clear" onClick={() => setIsOpen(false)} />
-          <div className="settings-panel" role="group" aria-label="Settings">{children}</div>
+          <div className="settings-panel" role="group" aria-label="Settings">{children}{hasKey && <p className="golden-key"><GoldenKey /> Golden key</p>}</div>
         </>
       )}
     </div>

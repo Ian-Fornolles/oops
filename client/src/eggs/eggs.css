@@ -1,0 +1,149 @@
+/* The themes' surprises. What only passes by lets every click through, except on the thing itself. */
+.egg { position: fixed; inset: 0; z-index: 8; overflow: hidden; pointer-events: none; contain: strict; }
+/* These are pictures to click, so no theme's button look belongs on them. */
+.hand-arm, .notey-face, .tumbleweed, .bust { border: 0 !important; background: none !important; box-shadow: none !important; }
+@keyframes egg-cross { from { translate: -160px 0; } to { translate: calc(100vw + 160px) 0; } }
+
+/* ---------------------------------------------------------------- Hello Kitty: hearts and sweets */
+.sweet { position: absolute; top: -48px; left: var(--x); width: var(--size); overflow: visible; filter: drop-shadow(0 0 0.5px #fff) drop-shadow(0 0 0.5px #fff) drop-shadow(0 1px 1px #c2255c66); opacity: 0; animation: sweet-fall var(--fall) linear var(--wait) both; }
+@keyframes sweet-fall {
+  from { translate: 0 0; rotate: calc(var(--turn) * -1); opacity: 0; }
+  8% { opacity: 0.95; }
+  50% { translate: var(--sway) 54vh; rotate: var(--turn); }
+  88% { opacity: 0.9; }
+  to { translate: 0 108vh; rotate: calc(var(--turn) * -1); opacity: 0; }
+}
+
+/* -------------------------------------------------------------------------- Goth: the skeleton's hand */
+.hand { position: fixed; right: clamp(60px, 16vw, 260px); bottom: 0; z-index: 9; width: 190px; pointer-events: none; }
+:root[data-theme] .hand button.hand-arm { position: absolute; right: 0; bottom: -28px; display: block; width: 100%; padding: 0; pointer-events: none; animation: hand-up 1.7s cubic-bezier(0.2, 0.8, 0.3, 1) backwards; transition: translate 0.8s ease-in; opacity: 1; }
+:root[data-theme] .hand button.hand-arm.down { translate: 0 110%; }
+/* Fingertips first, a look around, and then the rest. */
+@keyframes hand-up { from { translate: 0 100%; } 35%, 55% { translate: 0 74%; } to { translate: 0 0; } }
+.bones { display: block; width: 100%; overflow: visible; filter: drop-shadow(0 0 1px #000) drop-shadow(0 4px 8px #000c); }
+.bones :is(path, ellipse) { fill: #e6dfce; stroke: #16130f; stroke-width: 1.6; pointer-events: visiblePainted; cursor: pointer; }
+.bones .cuts { fill: none; stroke: #16130fb3; stroke-width: 1; pointer-events: none; }
+.hand-arm:hover .bones :is(path, ellipse):not(.cuts) { fill: #fffaf0; }
+.palm { transform-box: view-box; transform-origin: 100px 240px; animation: hand-wave 1.1s ease-in-out 1.7s infinite alternate; }
+.knuckle { animation: knuckle 1.1s ease-in-out var(--delay, 0s) infinite alternate; }
+@keyframes hand-wave { from { rotate: -15deg; } to { rotate: 17deg; } }
+@keyframes knuckle { from { rotate: -3deg; } to { rotate: 7deg; } }
+.bones.holding .palm { animation: hand-offer 1.8s ease-in-out infinite alternate; }
+.bones.holding .knuckle { animation: none; rotate: 16deg; }
+@keyframes hand-offer { from { rotate: -3deg; } to { rotate: 3deg; } }
+.hand-arm .key { position: absolute; left: 12%; top: 30%; width: 78%; rotate: -24deg; pointer-events: auto; animation: key-shine 1.2s ease-in-out infinite alternate; }
+@keyframes key-shine { from { filter: drop-shadow(0 0 4px #f2bd3a); } to { filter: drop-shadow(0 0 16px #ffe08a); } }
+.hand-gift { position: fixed; right: clamp(60px, 16vw, 260px); bottom: 180px; width: 150px; animation: key-gift 1.6s 0.2s cubic-bezier(0.5, 0, 0.7, 1) both; }
+.hand-gift .key { width: 100%; filter: drop-shadow(0 0 12px #ffe08a); }
+@keyframes key-gift { 30% { translate: 0 -60px; scale: 1.15; } to { right: 14px; bottom: calc(100vh - 50px); width: 40px; rotate: 1turn; opacity: 0.2; } }
+.hand-note { position: fixed; top: 62px; right: 14px; padding: 8px 14px; border: 1px solid #a8660f; background: var(--solid); color: var(--text); animation: hand-note 0.4s 1.5s both; }
+@keyframes hand-note { from { opacity: 0; } }
+
+/* ------------------------------------------------------------------------ Country: the tumbleweed */
+:root[data-theme] .egg button.tumbleweed { position: absolute; bottom: 22px; left: 0; display: block; width: var(--size); padding: 0; pointer-events: auto; cursor: crosshair; translate: none; animation: egg-cross 13.5s linear both; }
+.tumbleweed-bounce { position: relative; display: block; animation: tumble-bounce 0.72s cubic-bezier(0.2, 0.6, 0.5, 1) infinite alternate; }
+.tumbleweed svg { display: block; animation: tumble-roll 2.1s linear infinite; }
+/* The light stays where it is while the ball turns under it. */
+.tumbleweed-shade { position: absolute; inset: 8%; border-radius: 50%; background: radial-gradient(circle at 36% 26%, #ffd99a66, #0000 45%, #1a0a0499 92%); mask: radial-gradient(#000 55%, #0000 70%); }
+.tumbleweed-shadow { position: absolute; left: 14%; right: 14%; bottom: -6px; height: 12px; border-radius: 50%; background: #1a0a0473; filter: blur(3px); animation: tumble-shadow 0.72s cubic-bezier(0.2, 0.6, 0.5, 1) infinite alternate; }
+@keyframes tumble-bounce { from { translate: 0 0; scale: 1.05 0.93; } 25% { scale: 1; } to { translate: 0 -46px; scale: 1; } }
+@keyframes tumble-shadow { to { scale: 0.55; opacity: 0.4; } }
+@keyframes tumble-roll { to { rotate: 1turn; } }
+.burst { position: absolute; }
+.burst > * { position: absolute; left: 0; top: 0; }
+.burst-flash { width: 130px; margin: -65px; animation: burst-flash 0.28s ease-out both; }
+@keyframes burst-flash { from { scale: 0.3; } 40% { opacity: 1; } to { scale: 1.35; opacity: 0; } }
+.burst-twig { width: var(--long); margin: -5px; fill: none; stroke: var(--tint); stroke-width: 2.6; stroke-linecap: round; animation: twig-x var(--time) cubic-bezier(0.1, 0.7, 0.5, 1) both, twig-y var(--time) both, twig-fade var(--time) both; }
+@keyframes twig-x { to { transform: translateX(var(--dx)) rotate(var(--spin)); } }
+@keyframes twig-y { 35% { translate: 0 var(--dy); animation-timing-function: ease-in; } to { translate: 0 calc(var(--dy) + 240px); } }
+@keyframes twig-fade { 65% { opacity: 1; } to { opacity: 0; } }
+.burst-dust { width: 54px; height: 54px; margin: -27px; border-radius: 50%; background: radial-gradient(#d9a86ccc, #d9a86c00 70%); animation: burst-dust 1.1s ease-out both; }
+@keyframes burst-dust { from { scale: 0.3; } to { translate: var(--dx) var(--dy); scale: 1.9; opacity: 0; } }
+
+/* -------------------------------------------------------------------------- Vaporwave: the statue */
+:root[data-theme] .egg button.bust { position: absolute; top: var(--y); left: 0; display: block; width: 130px; padding: 0; pointer-events: auto; animation: bust-cross 21.5s linear both; }
+.bust-float { position: relative; display: block; animation: bust-float 3.5s ease-in-out infinite alternate; }
+.bust img { display: block; width: 100%; filter: drop-shadow(-3px 0 0 #3df2ff99) drop-shadow(3px 0 0 #ff3ad699); }
+.bust:hover .bust-float { filter: drop-shadow(0 0 14px #ff3ad6) brightness(1.15); }
+.bust .bust-glitch { position: absolute; inset: 0; opacity: 0; animation: bust-glitch 4.3s steps(1) infinite; }
+@keyframes bust-cross { from { translate: calc(100vw + 30px) 0; } to { translate: -180px 0; } }
+@keyframes bust-float { from { translate: 0 -10px; rotate: -4deg; } to { translate: 0 14px; rotate: 5deg; } }
+/* Slices slip sideways now and then. Never a flash of the whole picture. */
+@keyframes bust-glitch {
+  0%, 100% { opacity: 0; }
+  70% { opacity: 1; translate: 12px 0; clip-path: inset(22% 0 66% 0); }
+  74% { opacity: 1; translate: -14px 0; clip-path: inset(48% 0 38% 0); }
+  78% { opacity: 1; translate: 9px 0; clip-path: inset(74% 0 14% 0); }
+  82% { opacity: 0; }
+}
+
+/* ------------------------------------------------------------------------- Windows XP: Notey's window */
+.notey { position: fixed; right: 18px; bottom: 60px; z-index: 9; display: grid; justify-items: end; gap: 10px; pointer-events: none; font: 13px/1.4 "Departure Mono", monospace; color: #000; animation: notey-in 0.4s steps(6) both; }
+.notey > * { pointer-events: auto; }
+:root[data-theme] .notey button.notey-face { width: 116px; margin-right: 6px; padding: 0; image-rendering: pixelated; }
+.notey-face svg { width: 100%; animation: notey-bob 1.2s steps(2) infinite; }
+.notey-eyes { transform-box: fill-box; transform-origin: center; animation: notey-blink 4.5s steps(1) infinite; }
+.notey-wave { transform-box: fill-box; transform-origin: 90% 90%; animation: notey-wave 2.8s steps(1) infinite; }
+@keyframes notey-in { from { translate: 0 60px; opacity: 0; } }
+@keyframes notey-bob { to { translate: 0 -6px; } }
+@keyframes notey-blink { 0%, 100% { scale: 1; } 92% { scale: 1 0.25; } 96% { scale: 1; } }
+@keyframes notey-wave { 0%, 100% { rotate: 0deg; } 62%, 78%, 94% { rotate: 26deg; } 70%, 86% { rotate: -12deg; } }
+/* A tray balloon. The corners are stepped, not round. */
+:root[data-theme] .notey button.xp-balloon {
+  display: grid; justify-items: start; gap: 4px; padding: 10px 14px; border: 0; background: #ffffe1; color: #000; text-align: left; white-space: normal; max-width: 260px;
+  box-shadow: 0 -2px #000, 0 2px #000, -2px 0 #000, 2px 0 #000, 6px 6px 0 #0a246a40; position: relative; font: inherit;
+}
+:root[data-theme] .notey button.xp-balloon:hover { background: #fffff4; }
+.xp-balloon::after { content: ""; position: absolute; right: 40px; top: 100%; width: 10px; height: 12px; background: conic-gradient(from 0deg at 50% 50%, #ffffe1 0 0); clip-path: polygon(0 0, 100% 0, 100% 100%, 80% 100%, 80% 75%, 60% 75%, 60% 50%, 40% 50%, 40% 25%, 0 25%); outline: 2px solid #000; }
+.xp-balloon b { font-weight: 400; color: #0a246a; }
+.xp-balloon b i { display: inline-grid; place-items: center; width: 17px; height: 17px; margin-right: 6px; background: #2f6fe4; color: #fff; font-style: normal; }
+.xp-window { width: min(400px, calc(100vw - 36px)); border: 3px solid #0054e3; border-top: 0; background: #ece9d8; box-shadow: 6px 6px 0 #0a246a4d; }
+.xp-window > header { display: flex; align-items: center; gap: 3px; margin: 0 -3px; padding: 5px 5px 5px 10px; color: #fff; text-shadow: 1px 1px #0a1883; clip-path: polygon(0 6px, 2px 6px, 2px 2px, 6px 2px, 6px 0, calc(100% - 6px) 0, calc(100% - 6px) 2px, calc(100% - 2px) 2px, calc(100% - 2px) 6px, 100% 6px, 100% 100%, 0 100%); background: linear-gradient(#3d95ff 0 3px, #0a6cf0 0 6px, #0054e3 0 18px, #0062f5 0 24px, #003dd7 0); }
+.xp-window > header span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+:root[data-theme] .xp-window > header button { width: 23px; height: 23px; padding: 0; border: 1px solid #fff !important; border-radius: 0; background: linear-gradient(#7aa8ff 0 6px, #3f74ee 0 14px, #2b5bd8 0) !important; }
+:root[data-theme] .xp-window > header button:hover { filter: brightness(1.2); box-shadow: none; }
+:root[data-theme] .xp-window > header button.xp-close { background: linear-gradient(#f3a07f 0 6px, #e0532c 0 14px, #c43a14 0) !important; }
+.xp-window > header i { display: block; width: 11px; height: 11px; }
+.xp-minimize { border-bottom: 3px solid #fff; }
+.xp-close i { background: conic-gradient(#fff 0 0) 0 0 / 3px 3px no-repeat, conic-gradient(#fff 0 0) 2px 2px / 3px 3px no-repeat, conic-gradient(#fff 0 0) 4px 4px / 3px 3px no-repeat, conic-gradient(#fff 0 0) 6px 6px / 3px 3px no-repeat, conic-gradient(#fff 0 0) 8px 8px / 3px 3px no-repeat, conic-gradient(#fff 0 0) 8px 0 / 3px 3px no-repeat, conic-gradient(#fff 0 0) 6px 2px / 3px 3px no-repeat, conic-gradient(#fff 0 0) 2px 6px / 3px 3px no-repeat, conic-gradient(#fff 0 0) 0 8px / 3px 3px no-repeat; }
+.xp-menu { display: flex; flex-wrap: wrap; padding: 1px 2px; border-bottom: 1px solid #aca899; }
+:root[data-theme] .xp-menu button { padding: 3px 8px; border: 0 !important; border-radius: 0; background: none !important; color: #000; box-shadow: none !important; font: inherit; }
+:root[data-theme] .xp-menu button:is(:hover, :focus-visible) { background: #316ac5 !important; color: #fff; }
+.xp-page { min-height: 112px; margin: 2px; padding: 8px 10px; border: 2px solid; border-color: #716f64 #f1efe2 #f1efe2 #716f64; background: #fff; white-space: pre-wrap; }
+.xp-caret { display: inline-block; width: 2px; height: 1.1em; margin-left: 1px; background: #000; vertical-align: -0.15em; animation: xp-caret 1s steps(1) infinite; }
+@keyframes xp-caret { 50% { opacity: 0; } }
+.xp-progress { width: 180px; height: 18px; margin: 24px auto; padding: 2px; overflow: hidden; border: 1px solid #686868; box-shadow: inset 1px 1px #bebebe; }
+.xp-progress i { display: block; width: 40px; height: 100%; background: repeating-linear-gradient(90deg, #35c435 0 8px, #fff 8px 10px); box-shadow: inset 0 3px #a5eda0; animation: xp-progress 0.9s steps(16) infinite; }
+@keyframes xp-progress { from { translate: -40px 0; } to { translate: 180px 0; } }
+.xp-window > footer { display: flex; justify-content: space-between; gap: 10px; padding: 3px 8px; border-top: 1px solid #fff; }
+.xp-window > footer .link { color: #0a3a9c; font: inherit; }
+.spoken { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+/* ---------------------------------------------------------------------------------- Matrix: the quiz */
+.quiz { position: fixed; right: 18px; bottom: 44px; z-index: 9; display: flex; flex-direction: column; width: min(460px, calc(100vw - 24px)); max-height: min(620px, calc(100dvh - 110px)); border: 1px solid #3dff7c; background: #010a04f5; color: #8fffb2; text-shadow: 0 0 7px #2bea6b59; box-shadow: 0 0 26px #2bea6b80, inset 0 0 40px #0d3d1f80; animation: quiz-in 0.5s steps(8) both; }
+.quiz::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(#0000 0 2px, #00000038 2px 4px); }
+@keyframes quiz-in { from { clip-path: inset(49% 0 49% 0); } 60% { clip-path: inset(0 0 49% 0); } to { clip-path: inset(0); } }
+.quiz > header { display: flex; align-items: center; gap: 12px; padding: 6px 6px 6px 12px; background: #0d3d1f; color: #e2ffe9; }
+.quiz > header span:first-child { flex: 1; }
+.quiz > header span:first-child::before { content: "> "; color: #3dff7c; }
+.quiz > header button { width: 28px; height: 28px; font-size: 20px; line-height: 1; }
+.quiz-body { display: grid; grid-auto-rows: max-content; gap: 12px; padding: 14px; overflow: auto; min-height: 0; }
+.quiz-ask { color: #f4fff6; font-size: 15px; }
+.quiz pre { margin: 0; padding: 10px 12px; overflow: auto; border-left: 2px solid #3dff7c; background: #03150a; color: #4dff88; font: 13px/1.5 var(--mono); tab-size: 2; }
+.quiz ol { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.quiz :is(ol button) { width: 100%; justify-content: flex-start; gap: 12px; padding: 8px 12px; text-align: left; white-space: normal; }
+.quiz ol b { color: #3dff7c; }
+.quiz ol b::after { content: ")"; }
+:root[data-theme="matrix"] .quiz ol button:is(.right, .right:hover) { border-color: #3dff7c; background: #0f5a2b; color: #f4fff6; }
+:root[data-theme="matrix"] .quiz ol button:is(.wrong, .wrong:hover) { border-color: #ff8a80; background: #3d1014; color: #ffc9c4; }
+.quiz ol .other { opacity: 0.6; }
+.quiz [role="status"] p { color: #f4fff6; }
+.quiz [role="status"] span { display: block; margin-top: 4px; color: #8fffb2; }
+.quiz .bad { color: #ffaaa2 !important; }
+.quiz > footer { display: flex; gap: 8px; padding: 8px 14px 12px; }
+@media (max-width: 720px) { .quiz { right: 12px; bottom: 60px; } .notey { right: 12px; bottom: 64px; } .hand { right: 24px; width: 150px; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .notey, .notey *, .quiz, .hand *, .hand-gift { animation: none !important; transition: none !important; }
+  .hand-gift { display: none; }
+}

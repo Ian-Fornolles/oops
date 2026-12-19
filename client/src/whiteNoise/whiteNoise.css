@@ -4,7 +4,9 @@
   --text: #3a3a40; --muted: #66666e; --accent: #77777f; --bad: #a33333; --placeholder: #707078;
   position: fixed; inset: 0; z-index: 20; overflow: hidden; background: #fff; color: var(--text); color-scheme: light;
 }
+.wn.diving { background: none; }
 .wn button { border-radius: 999px; }
+:root[data-theme] .wn:not(.dream) .channel input { --thumb: #8a8a93; border-radius: 99px; background: none; }
 .wn :focus-visible { outline-offset: 2px; }
 
 .wn-title { display: grid; place-content: center; justify-items: center; gap: 44px; }

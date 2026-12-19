@@ -4,6 +4,7 @@ import { currentFiles, downloadZip, saveNow } from "../collab/backups.ts";
 import { useFiles, useMainClasses, usePeers, useRoomState, useSaves, type FileEntry } from "../collab/hooks.ts";
 import { listPeers, randomColor, type Peer } from "../collab/presence.ts";
 import { packageOfPath, RoomSession } from "../collab/session.ts";
+import { BarHearts } from "./BarHearts.tsx";
 import { CodeEditor, type RevealTarget } from "./CodeEditor.tsx";
 import { ConsolePanel } from "./ConsolePanel.tsx";
 import { FileExplorer } from "./FileExplorer.tsx";
@@ -176,35 +177,25 @@ function Ide({ session, onLeave }: { session: RoomSession; onLeave(): void }) {
 
   return (
     <div className={isPhone ? "ide phone" : "ide"} style={{ "--explorer": `${explorerWidth}px`, "--console": `${consoleHeight}px` } as CSSProperties}>
-      {isPhone ? (
-        <header className="toolbar">
-          <button className="files-button" aria-label="Files" aria-expanded={showFiles} onClick={() => setShowFiles(!showFiles)}><FilesIcon /></button>
-          <Logo />
-          <People peers={peers} files={files} />
-          {runButton}
-          <SettingsMenu>
-            <div className="settings-actions">
-              {saveButton}
-              <CopyLink />
-              {leaveButton}
-            </div>
-            <label className="field">Class to run{classToRun}</label>
-            <SoundToggle />
-            <p>{lastSave}</p>
-            {room.runner && !room.runner.isolated && <p className="warning">Runs are not sandboxed: only share this room with people you trust.</p>}
-          </SettingsMenu>
-        </header>
-      ) : (
-        <header className="toolbar">
-          <Logo />
-          <div className="run-controls">{runButton}{classToRun}</div>
-          {saveButton}
-          <People peers={peers} files={files} />
-          <CopyLink />
-          {leaveButton}
+      <header className="toolbar">
+        <BarHearts />
+        {isPhone && <button className="files-button" aria-label="Files" aria-expanded={showFiles} onClick={() => setShowFiles(!showFiles)}><FilesIcon /></button>}
+        <Logo />
+        {!isPhone && <div className="run-controls">{runButton}{classToRun}</div>}
+        <People peers={peers} files={files} />
+        {isPhone && runButton}
+        <SettingsMenu>
+          <div className="settings-actions">
+            {saveButton}
+            <CopyLink />
+            {leaveButton}
+          </div>
+          {isPhone && <label className="field">Class to run{classToRun}</label>}
           <SoundToggle />
-        </header>
-      )}
+          {isPhone && <p>{lastSave}</p>}
+          {isPhone && room.runner && !room.runner.isolated && <p className="warning">Runs are not sandboxed: only share this room with people you trust.</p>}
+        </SettingsMenu>
+      </header>
 
       {!isPhone && explorer}
       {!isPhone && <div className="resize-x" aria-label="Resize file list" {...explorerHandle} />}
@@ -235,6 +226,7 @@ function Ide({ session, onLeave }: { session: RoomSession; onLeave(): void }) {
       {/* Phones hear about the connection only when it is lost. The rest is in their settings. */}
       {isPhone && !online && <footer className="status-bar"><span className="warning">Offline. Your edits will sync later.</span></footer>}
       {!isPhone && <footer className="status-bar">
+        <BarHearts />
         <span className={online ? "" : "warning"}>{online ? "Connected" : "Offline. Your edits will sync when the connection is back."}</span>
         {room.runner && !room.runner.isolated && (
           <span className="warning" title="Programs run directly on the server's machine. Only share this room with people you trust.">

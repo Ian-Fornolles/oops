@@ -3,7 +3,7 @@ import EditorWorker from "monaco-editor/editor/editor.worker?worker";
 // Only what a Java editor needs: the full package adds every language.
 import "monaco-editor/features/register.all";
 import "monaco-editor/languages/definitions/java/register";
-import { currentTheme, onThemeChange } from "./themes.ts";
+import { currentTheme, onThemeChange, type ThemeId } from "./themes.ts";
 
 self.MonacoEnvironment = { getWorker: () => new EditorWorker() };
 
@@ -112,35 +112,38 @@ editor.defineTheme("kitty", {
 });
 
 editor.defineTheme("country", {
-  base: "vs-dark",
+  base: "vs",
   inherit: true,
+  // Ink on paper.
   rules: [
-    { token: "keyword", foreground: "f0a868" },
-    { token: "string", foreground: "b9d08f" },
-    { token: "number", foreground: "f4c76b" },
-    { token: "comment", foreground: "b7a68d" },
-    { token: "annotation", foreground: "e3a0b0" },
+    { token: "keyword", foreground: "8a2d0c", fontStyle: "bold" },
+    { token: "string", foreground: "2f5a1c" },
+    { token: "number", foreground: "22507a" },
+    { token: "comment", foreground: "7a5a36" },
+    { token: "annotation", foreground: "6a2f6e" },
   ],
   colors: {
     "editor.background": "#00000000",
     "editorGutter.background": "#00000000",
-    "editorStickyScroll.background": "#252d30",
-    "editorStickyScrollGutter.background": "#252d30",
-    "editor.foreground": "#f7e6ca",
-    "editor.lineHighlightBackground": "#ffffff0d",
+    "editorStickyScroll.background": "#f5e4bf",
+    "editorStickyScrollGutter.background": "#f5e4bf",
+    "editor.foreground": "#2a1508",
+    "editor.lineHighlightBackground": "#8a552618",
     "editor.lineHighlightBorder": "#00000000",
-    "editor.selectionBackground": "#a8794d88",
-    "editorLineNumber.foreground": "#b8a286",
-    "editorLineNumber.activeForeground": "#f7e6ca",
-    "editorCursor.foreground": "#f7e6ca",
-    "editorWidget.background": "#252d30",
-    "editorWidget.border": "#9a7a5f",
-    "editorSuggestWidget.selectedBackground": "#5c5540",
-    "editorSuggestWidget.highlightForeground": "#f0a868",
-    "editorSuggestWidget.focusHighlightForeground": "#ffc48c",
-    "editorBracketHighlight.foreground1": "#f7e6ca",
-    "editorBracketHighlight.foreground2": "#f0a868",
-    "editorBracketHighlight.foreground3": "#e3a0b0",
+    "editor.selectionBackground": "#dcae66",
+    "editorLineNumber.foreground": "#85633c",
+    "editorLineNumber.activeForeground": "#2a1508",
+    "editorCursor.foreground": "#2a1508",
+    "editorWidget.background": "#f5e4bf",
+    "editorWidget.border": "#8a5c2e",
+    "editorSuggestWidget.foreground": "#2a1508",
+    "editorSuggestWidget.selectedForeground": "#2a1508",
+    "editorSuggestWidget.selectedBackground": "#e4c180",
+    "editorSuggestWidget.highlightForeground": "#8a2d0c",
+    "editorSuggestWidget.focusHighlightForeground": "#8a2d0c",
+    "editorBracketHighlight.foreground1": "#2a1508",
+    "editorBracketHighlight.foreground2": "#9a3b12",
+    "editorBracketHighlight.foreground3": "#6a2f6e",
   },
 });
 
@@ -148,9 +151,9 @@ editor.defineTheme("vaporwave", {
   base: "vs-dark",
   inherit: true,
   rules: [
-    { token: "keyword", foreground: "ff8fdc" },
-    { token: "string", foreground: "8ff0e0" },
-    { token: "number", foreground: "ffc08a" },
+    { token: "keyword", foreground: "ff7fe0" },
+    { token: "string", foreground: "5dffe0" },
+    { token: "number", foreground: "ffd166" },
     { token: "comment", foreground: "a99bd6" },
     { token: "annotation", foreground: "b9a6ff" },
   ],
@@ -159,15 +162,15 @@ editor.defineTheme("vaporwave", {
     "editorGutter.background": "#00000000",
     "editorStickyScroll.background": "#21104a",
     "editorStickyScrollGutter.background": "#21104a",
-    "editor.foreground": "#f4e9ff",
-    "editor.lineHighlightBackground": "#ffffff0d",
+    "editor.foreground": "#fdf0ff",
+    "editor.lineHighlightBackground": "#ff3ad61f",
     "editor.lineHighlightBorder": "#00000000",
     "editor.selectionBackground": "#8a4fd888",
-    "editorLineNumber.foreground": "#9d8cd0",
+    "editorLineNumber.foreground": "#b07ee8",
     "editorLineNumber.activeForeground": "#f4e9ff",
-    "editorCursor.foreground": "#f4e9ff",
-    "editorWidget.background": "#21104a",
-    "editorWidget.border": "#8f62d6",
+    "editorCursor.foreground": "#ff8be6",
+    "editorWidget.background": "#250c5c",
+    "editorWidget.border": "#d34fe6",
     "editorSuggestWidget.selectedBackground": "#4b2a8c",
     "editorSuggestWidget.highlightForeground": "#ff8fdc",
     "editorSuggestWidget.focusHighlightForeground": "#ffb5e8",
@@ -216,11 +219,13 @@ editor.defineTheme("matrix", {
 
 const FALLBACKS = "'Cascadia Code', Consolas, 'SF Mono', Menlo, monospace";
 
-/** Matrix writes code in the font of its rain, with a terminal's block for a cursor. */
-const themeOptions = (): editor.IEditorOptions =>
-  currentTheme().id === "matrix"
-    ? { fontFamily: `'M PLUS 1 Code', ${FALLBACKS}`, cursorStyle: "block", cursorBlinking: "solid" }
-    : { fontFamily: `'Departure Mono', ${FALLBACKS}`, cursorStyle: "line", cursorBlinking: "blink" };
+/** Matrix writes code in the font of its rain, with a terminal's block for a cursor. Country has a typewriter. */
+const FONTS: Partial<Record<ThemeId, string>> = { matrix: "M PLUS 1 Code", country: "Courier Prime" };
+const themeOptions = (): editor.IEditorOptions => {
+  const { id } = currentTheme();
+  const isTerminal = id === "matrix";
+  return { fontFamily: `'${FONTS[id] ?? "Departure Mono"}', ${FALLBACKS}`, cursorStyle: isTerminal ? "block" : "line", cursorBlinking: isTerminal ? "solid" : "blink" };
+};
 
 // Monaco measures letters once; cursors would sit wrong if it did so before the font arrived.
 const measure = () => void document.fonts.load(`14px ${themeOptions().fontFamily}`).then(() => editor.remeasureFonts(), () => {});

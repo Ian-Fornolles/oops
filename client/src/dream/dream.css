@@ -1,0 +1,16 @@
+/* Behind Vaporwave's statue. The rest is shared with White Noise. */
+.dream {
+  --bg: #250c5ce6; --panel: #2b0f6e; --solid: #250c5c; --raised: #47189c; --hover: #7a1fb0; --line: #ff8be6;
+  --text: #fdf0ff; --muted: #e0bdfb; --accent: #3df2ff; background: #1b0c52; color-scheme: dark; animation: dream-in 1.1s ease-out;
+}
+.dream button { border-radius: 0; }
+.dream .wn-aim { background: #fff; }
+.dream .wn-use { border-color: #3df2ff; box-shadow: 0 0 14px #3df2ff99; }
+.dream .wn-stick { border-color: #ff8be6; background: #250c5c80; }
+.dream .wn-stick i { border-color: #fff; background: #ff5fd2; }
+.dream.leaving { animation: dream-out 0.7s ease-in forwards; }
+/* An old tape: faint lines, and darker corners. */
+.dream-tape { position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(#0000 0 3px, #12043a30 3px 5px), radial-gradient(#0000 60%, #12043a99); }
+@keyframes dream-in { from { filter: brightness(3) saturate(0.3); opacity: 0; } }
+@keyframes dream-out { to { filter: brightness(3) saturate(0.3); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .dream, .dream.leaving { animation: none; } }

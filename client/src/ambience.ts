@@ -195,12 +195,12 @@ function createHum(audio: BaseAudioContext, to: AudioNode): GainNode {
 const VOLUME: Record<ThemeId, Record<Scene, number>> = {
   xp: { menu: 1.6, workspace: 0.95 },
   kitty: { menu: 2.6, workspace: 1.7 },
-  goth: { menu: 0.72, workspace: 1.2 },
+  goth: { menu: 0.54, workspace: 0.88 },
   country: { menu: 3, workspace: 2.1 },
   vaporwave: { menu: 2.4, workspace: 1.6 },
   matrix: { menu: 2.6, workspace: 1.8 },
 };
-const CHANT_VOLUME = 1.35;
+const CHANT_VOLUME = 1;
 const HUM_VOLUME = 0.045;
 const isChanting = () => !isHiddenTheme() && scene === "menu" && currentTheme().id === "goth";
 

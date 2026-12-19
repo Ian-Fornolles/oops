@@ -10,6 +10,7 @@
     "test": "node --import tsx --test test/*.test.ts"
   },
   "dependencies": {
+    "@fontsource/courier-prime": "^5.3.1",
     "@fontsource/departure-mono": "^5.2.2",
     "@fontsource/jacquard-24": "^5.3.1",
     "@fontsource/libre-franklin": "^5.3.1",
@@ -17,6 +18,7 @@
     "@fontsource/righteous": "^5.3.1",
     "@fontsource/rye": "^5.3.1",
     "@fontsource/sniglet": "^5.3.1",
+    "@fontsource/tinos": "^5.3.1",
     "fflate": "^0.8.4",
     "lib0": "^0.2.121",
     "monaco-editor": "^0.58.0",

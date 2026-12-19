@@ -1,5 +1,5 @@
 import rainUrl from "./assets/matrix-rain.woff2";
-import { currentTheme, isHiddenTheme, onThemeChange } from "./themes.ts";
+import { currentTheme, isAway, onThemeChange } from "./themes.ts";
 
 /** Matrix's background: katakana, letters and digits falling down the page, in the same font as the rest of that theme. */
 
@@ -103,7 +103,7 @@ export function startRain() {
       clearInterval(timer);
       if (currentTheme().id !== "matrix") return;
       if (!columns.length) fill();
-      if (!still.matches && !document.hidden && !isHiddenTheme()) timer = window.setInterval(tick, TICK_MS);
+      if (!still.matches && !document.hidden && !isAway()) timer = window.setInterval(tick, TICK_MS);
     });
   };
   document.body.prepend(canvas);

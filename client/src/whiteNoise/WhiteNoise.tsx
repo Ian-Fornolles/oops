@@ -1,7 +1,9 @@
-import { useEffect, useRef, useState, type CSSProperties, type FormEvent, type PointerEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import "@fontsource/libre-franklin/latin-100.css";
 import { DEFAULT_TAG, MAX_TAG, metres, type Score } from "../../../shared/whiteNoise.ts";
 import { SoundToggle } from "../components/SoundToggle.tsx";
+import { overPage } from "../places/overlay.ts";
+import { Stick } from "../places/Stick.tsx";
 import { Connection, savedScores } from "./connection.ts";
 import { Game, type View } from "./game.ts";
 import "./whiteNoise.css";
@@ -15,12 +17,13 @@ interface Props {
 /** The hidden theme: a white page with a title and a button, and what lies behind it. */
 export default function WhiteNoise({ name, onLeave }: Props) {
   const [started, setStarted] = useState(false);
-  if (started) return <Exploration name={name || DEFAULT_TAG} onLeave={onLeave} />;
-  return (
+  // Beside the page instead of in it, because the laptop's screen shows the page itself.
+  if (started) return overPage(<Exploration name={name || DEFAULT_TAG} onLeave={onLeave} />);
+  return overPage(
     <main className="wn wn-title">
       <h1><button type="button" title="Back to OOPs!" onClick={onLeave}>OOPs</button></h1>
       <button type="button" className="wn-start" onClick={() => setStarted(true)}>Start</button>
-    </main>
+    </main>,
   );
 }
 
@@ -41,11 +44,21 @@ function Exploration({ name, onLeave }: Props) {
   const [failed, setFailed] = useState(false);
   const [result, setResult] = useState<{ steps: number; isOnline: boolean } | "counting" | null>(null);
 
-  const leave = async () => {
-    if (result !== null) return;
+  const [isDiving, setIsDiving] = useState(false);
+  const atLaptop = useRef(false);
+  /** Back to the site: into the laptop's screen, for people who used it. */
+  const goBack = () => {
+    if (!atLaptop.current || !game.current || matchMedia("(prefers-reduced-motion: reduce)").matches) return onLeave();
+    setIsDiving(true);
+    void game.current.dive().then(onLeave);
+  };
+
+  const leave = async (throughLaptop = false) => {
+    if (result !== null || isDiving) return;
+    atLaptop.current = throughLaptop;
     if (game.current) game.current.paused = true;
     if (document.pointerLockElement) document.exitPointerLock();
-    if (reached.current < 1) return onLeave();
+    if (reached.current < 1) return goBack();
     setResult("counting");
     const steps = (await connection.current?.finish()) ?? null;
     setResult({ steps: steps ?? reached.current, isOnline: steps !== null });
@@ -71,7 +84,7 @@ function Exploration({ name, onLeave }: Props) {
     };
     let playing: Game;
     try {
-      playing = new Game({ canvas: canvas.current!, tags: tags.current!, onFrame, onLaptop: () => void leaveNow.current() });
+      playing = new Game({ canvas: canvas.current!, tags: tags.current!, onFrame, onLaptop: () => void leaveNow.current(true) });
     } catch (err) {
       console.error(err);
       return setFailed(true); // no WebGL
@@ -94,9 +107,9 @@ function Exploration({ name, onLeave }: Props) {
     };
   }, [name]);
 
-  const isPlaying = result === null;
+  const isPlaying = result === null && !isDiving;
   return (
-    <main className="wn">
+    <main className={isDiving ? "wn diving" : "wn"}>
       <canvas ref={canvas} className="wn-world" aria-label="A house in an endless white space" />
       <div ref={tags} className="wn-tags" />
       {failed && <p className="wn-note wn-middle">This browser cannot draw 3D, which this place needs.</p>}
@@ -112,7 +125,7 @@ function Exploration({ name, onLeave }: Props) {
             {status && <p className="wn-note">{status}</p>}
           </div>
           {view.canUseLaptop && (
-            <button type="button" className="wn-use" onClick={() => void leave()}>{isTouch ? "Use the laptop" : "E or click: use the laptop"}</button>
+            <button type="button" className="wn-use" onClick={() => void leave(true)}>{isTouch ? "Use the laptop" : "E or click: use the laptop"}</button>
           )}
           {isTouch && <Stick onMove={(x, z) => void (game.current && (game.current.stick = { x, z }))} />}
         </>
@@ -123,8 +136,8 @@ function Exploration({ name, onLeave }: Props) {
         <small ref={deepest} />
       </section>
       {result === "counting" && <p className="wn-note wn-middle">Counting your steps…</p>}
-      {result !== null && result !== "counting" && (
-        <Result {...result} name={name} record={(tag) => connection.current!.record(tag)} onLeave={onLeave} />
+      {result !== null && result !== "counting" && !isDiving && (
+        <Result {...result} name={name} record={(tag) => connection.current!.record(tag)} onLeave={goBack} />
       )}
     </main>
   );
@@ -186,37 +199,6 @@ function Result({ steps, isOnline, name, record, onLeave }: ResultProps) {
         </ol>
       )}
       {stage === "done" && <button type="button" autoFocus onClick={onLeave}>Go to the menu</button>}
-    </div>
-  );
-}
-
-/** A thumb stick, for phones. */
-function Stick({ onMove }: { onMove(x: number, z: number): void }) {
-  const [at, setAt] = useState({ x: 0, y: 0 });
-  const set = (x: number, y: number) => {
-    setAt({ x, y });
-    onMove(x, y);
-  };
-  const move = (event: PointerEvent<HTMLDivElement>) => {
-    if (!event.currentTarget.hasPointerCapture(event.pointerId)) return;
-    const { left, top, width } = event.currentTarget.getBoundingClientRect();
-    const x = (event.clientX - left) / (width / 2) - 1;
-    const y = (event.clientY - top) / (width / 2) - 1;
-    const length = Math.max(1, Math.hypot(x, y));
-    set(x / length, y / length);
-  };
-  return (
-    <div
-      className="wn-stick"
-      onPointerDown={(event) => {
-        event.currentTarget.setPointerCapture(event.pointerId);
-        move(event);
-      }}
-      onPointerMove={move}
-      onPointerUp={() => set(0, 0)}
-      onPointerCancel={() => set(0, 0)}
-    >
-      <i style={{ "--x": at.x, "--y": at.y } as CSSProperties} />
     </div>
   );
 }

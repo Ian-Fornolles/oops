@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type Keyb
 import type { ConsoleEntry, Problem, RunOutcome, RunStatus } from "../../../shared/protocol.ts";
 import { useBackups, useRoomState } from "../collab/hooks.ts";
 import type { RoomSession } from "../collab/session.ts";
+import { BarHearts } from "./BarHearts.tsx";
 import { BackupsPanel } from "./BackupsPanel.tsx";
 import { DownIcon, UpIcon } from "./icons.tsx";
 import { VisitorsPanel } from "./VisitorsPanel.tsx";
@@ -56,6 +57,7 @@ export function ConsolePanel({ session, onOpenProblem, fold }: Props) {
 
   return (
     <section className={isOpen ? "console" : "console folded"} aria-label="Output">
+      <BarHearts />
       <header>
         <div role="tablist">
           <button role="tab" aria-selected={tab === "console"} onClick={() => setTab("console")}>Console</button>

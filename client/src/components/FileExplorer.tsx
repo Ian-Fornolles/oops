@@ -3,6 +3,7 @@ import type { Problem } from "../../../shared/protocol.ts";
 import { usePackages, type FileEntry } from "../collab/hooks.ts";
 import type { Peer } from "../collab/presence.ts";
 import { packageOfPath, type RoomSession } from "../collab/session.ts";
+import { BarHearts } from "./BarHearts.tsx";
 import { CloseIcon, JavaIcon, PencilIcon, PlusIcon, TrashIcon } from "./icons.tsx";
 
 interface Props {
@@ -129,6 +130,7 @@ export function FileExplorer({ session, files, peers, problems, activeId, onOpen
 
   return (
     <nav className="explorer" aria-label="Project files">
+      <BarHearts />
       <header>
         <h2>Files</h2>
         <button className="icon" title="New file" aria-label="New file" onClick={() => setEditing({ kind: "new" })}>

@@ -1,11 +1,8 @@
 import * as THREE from "three";
-import { floorAt, RUN_SPEED, STAIRS_START, stepsAt, WALK_SPEED, type Orb, type Score } from "../../../shared/whiteNoise.ts";
-import { canStand, createWorld, EYE, isHidden, isOutside, LAPTOP, MIRROR_LAYER } from "./world.ts";
+import { floorAt, STAIRS_START, stepsAt, type Orb, type Score } from "../../../shared/whiteNoise.ts";
+import { Walker } from "../places/walker.ts";
+import { canStand, createWorld, EYE, isHidden, isOutside, LAPTOP, MIRROR_LAYER, SCREEN_HEIGHT, SCREEN_WIDTH } from "./world.ts";
 
-/** Rows of pixels to aim for. Fewer look chunkier. */
-const ROWS = 250;
-const FOV = 72;
-const MIN_FOV_ACROSS = 62;
 const REACH = 2.3;
 const TAG_RANGE = 40;
 const ORB_HEIGHT = 1.15;
@@ -28,11 +25,6 @@ interface Options {
   onLaptop(): void;
 }
 
-const MOVES: Record<string, [number, number]> = {
-  KeyW: [0, -1], ArrowUp: [0, -1], KeyS: [0, 1], ArrowDown: [0, 1],
-  KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0],
-};
-
 interface Other {
   orb: Orb;
   body: THREE.Object3D;
@@ -42,61 +34,57 @@ interface Other {
   y: number;
 }
 
-/** The exploring: walking, looking, drawing, and everybody else's orbs. */
-export class Game {
-  /** From the on-screen stick, -1 to 1. */
-  stick = { x: 0, z: 0 };
-  paused = false;
+/** Puts the whole page where `at` says, as if it were lying in the 3D scene. Without it, back where it belongs. */
+function showPageAt(at: THREE.Matrix4 | null) {
+  const { style } = document.body;
+  if (!at) {
+    for (const name of ["transform", "transform-origin"]) style.removeProperty(name);
+    for (const name of ["overflow", "background"]) document.documentElement.style.removeProperty(name);
+    return;
+  }
+  const m = at.elements.slice();
+  [m[2], m[6], m[10], m[14]] = [0, 0, 1, 0]; // flat: only the perspective matters
+  document.documentElement.style.overflow = "hidden";
+  document.documentElement.style.background = "#0c0c0e"; // the rest of the laptop's glass
+  style.transformOrigin = "0 0";
+  style.transform = `matrix3d(${m.map((n) => n.toFixed(9)).join(",")})`;
+}
+
+const DIVE_MS = 2800;
+const smooth = (t: number) => t * t * t * (t * (t * 6 - 15) + 10);
+
+/** The exploring: the house, the stairs, and everybody else's orbs. */
+export class Game extends Walker {
   private readonly options: Options;
   private readonly world = createWorld();
-  private readonly renderer: THREE.WebGLRenderer;
-  private readonly camera = new THREE.PerspectiveCamera(FOV, 1, 0.05, 90);
-  private readonly keys = new Set<string>();
   private readonly others = new Map<string, Other>();
-  private readonly stop = new AbortController();
-  private readonly sizes: ResizeObserver;
   private readonly orbShape = new THREE.SphereGeometry(0.32, 14, 10);
   private readonly orbSkin = new THREE.MeshLambertMaterial({ color: 0xffffff });
   private readonly orbEdge = new THREE.MeshBasicMaterial({ color: 0xa4a6ae, side: THREE.BackSide });
   private readonly self: THREE.Object3D;
-  // Not all on one spot.
-  private x = Math.random() * 2.4 - 1.2;
-  private z = 1.2 + Math.random() * 1.2;
   private y = 0;
-  private yaw = 0;
-  private pitch = 0;
   private lean = 0;
   private deepest = 0;
   private canUseLaptop = false;
-  private drag: { id: number; x: number; y: number; moved: number } | null = null;
-  private last = performance.now();
-  private frame = 0;
+  private diving: { start: number; from: THREE.Vector3; facing: THREE.Quaternion; done(): void } | null = null;
 
   constructor(options: Options) {
+    super(options.canvas);
     this.options = options;
-    const { canvas } = options;
-    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false });
-    this.renderer.setPixelRatio(1);
-    this.camera.rotation.order = "YXZ";
+    // Not all on one spot.
+    this.x = Math.random() * 2.4 - 1.2;
+    this.z = 1.2 + Math.random() * 1.2;
     this.self = this.createOrb();
     this.self.traverse((part) => part.layers.set(MIRROR_LAYER));
     this.world.scene.add(this.self);
-    this.sizes = new ResizeObserver(() => this.resize());
-    this.sizes.observe(canvas);
-    this.resize();
-    this.listen(canvas);
-    this.frame = requestAnimationFrame(this.draw);
   }
 
-  /** Lets the mouse turn the view. Refused right after Escape; dragging works then. */
-  look() {
-    // Some phones do lock a mouse they do not have, and then no finger can turn the view.
-    if (matchMedia("(pointer: coarse)").matches) return;
-    try {
-      void Promise.resolve(this.options.canvas.requestPointerLock?.()).catch(() => {});
-    } catch {
-      // As above.
-    }
+  /** Leans in to the laptop until its screen, which by then shows the real page, fills the view. */
+  dive() {
+    this.paused = true;
+    return new Promise<void>((done) => {
+      this.diving = { start: performance.now(), from: this.camera.position.clone(), facing: this.camera.quaternion.clone(), done };
+    });
   }
 
   showScores(scores: Score[]) {
@@ -124,13 +112,10 @@ export class Game {
   }
 
   dispose() {
-    cancelAnimationFrame(this.frame);
-    this.stop.abort();
-    this.sizes.disconnect();
-    if (document.pointerLockElement === this.options.canvas) document.exitPointerLock();
+    super.dispose();
+    showPageAt(null);
     for (const [id, other] of this.others) this.remove(id, other);
     this.world.dispose();
-    this.renderer.dispose();
   }
 
   private remove(id: string, { body, tag }: Other) {
@@ -148,89 +133,17 @@ export class Game {
     return orb;
   }
 
-  private listen(canvas: HTMLCanvasElement) {
-    const { signal } = this.stop;
-    window.addEventListener("keydown", (event) => {
-      if (this.paused || event.ctrlKey || event.metaKey || event.altKey) return;
-      if (event.target instanceof HTMLInputElement && event.code.startsWith("Arrow")) return; // a volume slider
-      if (event.code in MOVES) event.preventDefault();
-      if (event.code === "KeyE" && !event.repeat && this.canUseLaptop) this.options.onLaptop();
-      this.keys.add(event.code);
-    }, { signal });
-    window.addEventListener("keyup", (event) => void this.keys.delete(event.code), { signal });
-    window.addEventListener("blur", () => this.keys.clear(), { signal });
-    canvas.addEventListener("pointerdown", (event) => {
-      if (this.paused || (this.drag && canvas.hasPointerCapture(this.drag.id))) return;
-      this.drag = { id: event.pointerId, x: event.clientX, y: event.clientY, moved: 0 };
-      if (document.pointerLockElement !== canvas || event.pointerType !== "mouse") canvas.setPointerCapture(event.pointerId);
-    }, { signal });
-    canvas.addEventListener("pointermove", (event) => {
-      if (this.paused) return;
-      if (document.pointerLockElement === canvas && event.pointerType === "mouse") return this.turn(event.movementX * 0.0023, event.movementY * 0.0023);
-      if (this.drag?.id !== event.pointerId) return;
-      const dx = event.clientX - this.drag.x;
-      const dy = event.clientY - this.drag.y;
-      this.drag.x = event.clientX;
-      this.drag.y = event.clientY;
-      this.drag.moved += Math.abs(dx) + Math.abs(dy);
-      // Dragging pulls the view along. A thumb has less room than a mouse.
-      const speed = event.pointerType === "mouse" ? 0.005 : 0.009;
-      this.turn(-dx * speed, -dy * speed);
-    }, { signal });
-    const release = (event: PointerEvent) => {
-      if (this.drag?.id !== event.pointerId) return;
-      const isClick = event.type === "pointerup" && this.drag.moved < 8;
-      this.drag = null;
-      if (!isClick || this.paused) return;
-      if (this.canUseLaptop) this.options.onLaptop();
-      else if (event.pointerType === "mouse" && document.pointerLockElement !== canvas) this.look();
-    };
-    canvas.addEventListener("pointerup", release, { signal });
-    canvas.addEventListener("pointercancel", release, { signal });
-    canvas.addEventListener("lostpointercapture", release, { signal });
+  protected canStand(x: number, z: number) {
+    return canStand(x, z);
   }
 
-  private turn(right: number, down: number) {
-    this.yaw -= right;
-    this.pitch = Math.max(-1.45, Math.min(1.45, this.pitch - down));
+  protected use() {
+    if (this.canUseLaptop) this.options.onLaptop();
+    return this.canUseLaptop;
   }
 
-  private resize() {
-    const { clientWidth, clientHeight } = this.options.canvas;
-    if (!clientWidth || !clientHeight) return;
-    const pixel = Math.max(2, Math.round(clientHeight / ROWS));
-    this.renderer.setSize(Math.ceil(clientWidth / pixel), Math.ceil(clientHeight / pixel), false);
-    this.camera.aspect = clientWidth / clientHeight;
-    // A phone held upright would otherwise see through a narrow slot.
-    const across = 2 * Math.atan(Math.tan((MIN_FOV_ACROSS * Math.PI) / 360) / this.camera.aspect) * (180 / Math.PI);
-    this.camera.fov = Math.min(100, Math.max(FOV, across));
-    this.camera.updateProjectionMatrix();
-  }
-
-  private walk(seconds: number) {
-    let right = this.stick.x;
-    let back = this.stick.z;
-    for (const key of this.keys) {
-      const move = MOVES[key];
-      if (move) [right, back] = [right + move[0], back + move[1]];
-    }
-    const length = Math.hypot(right, back);
-    if (length < 0.05) return;
-    const isRunning = this.keys.has("ShiftLeft") || this.keys.has("ShiftRight") || Math.hypot(this.stick.x, this.stick.z) > 0.97;
-    const distance = ((isRunning ? RUN_SPEED : WALK_SPEED) * seconds * Math.min(1, length)) / length;
-    const dx = (right * Math.cos(this.yaw) + back * Math.sin(this.yaw)) * distance;
-    const dz = (back * Math.cos(this.yaw) - right * Math.sin(this.yaw)) * distance;
-    // One direction at a time, so people slide along walls.
-    if (canStand(this.x + dx, this.z)) this.x += dx;
-    if (canStand(this.x, this.z + dz)) this.z += dz;
-  }
-
-  private draw = (now: number) => {
-    this.frame = requestAnimationFrame(this.draw);
-    const seconds = Math.max(0, Math.min(0.1, (now - this.last) / 1000));
-    this.last = now;
-    if (!this.paused) this.walk(seconds);
-
+  protected draw(now: number, seconds: number) {
+    if (this.diving) return this.drawDive(now, this.diving);
     this.y += (floorAt(this.z) - this.y) * Math.min(1, seconds * 14); // steps are felt, but do not jolt
     const steps = stepsAt(this.z);
     this.deepest = Math.max(this.deepest, steps);
@@ -248,7 +161,35 @@ export class Game {
     world.update(this.x, this.z, seconds);
     this.renderer.render(world.scene, camera);
     this.options.onFrame({ steps, deepest: this.deepest, isOutside: isOutside(this.z), canUseLaptop: this.canUseLaptop }, this.x, this.z);
-  };
+  }
+
+  private drawDive(now: number, { start, from, facing, done }: NonNullable<Game["diving"]>) {
+    const { camera, world, canvas } = this;
+    const t = Math.min(1, (now - start) / DIVE_MS);
+    const { screen } = world;
+    screen.updateWorldMatrix(true, false);
+    // The part of the screen that has the shape of this window, and where to stand so that it fills the view.
+    const tall = Math.min(SCREEN_HEIGHT, SCREEN_WIDTH / camera.aspect) * 0.98;
+    const away = tall / 2 / Math.tan((camera.fov * Math.PI) / 360);
+    const to = screen.localToWorld(new THREE.Vector3(0, 0, away));
+    const ease = smooth(t);
+    camera.position.lerpVectors(from, to, ease);
+    // It looks at the screen well before it gets there.
+    camera.quaternion.slerpQuaternions(facing, screen.getWorldQuaternion(new THREE.Quaternion()), smooth(Math.min(1, t * 1.5)));
+    camera.updateMatrixWorld();
+
+    // The painted screen gives way to a hole, and behind it waits the page.
+    screen.material.opacity = 1 - smooth(Math.max(0, Math.min(1, (t - 0.3) / 0.4)));
+    const { clientWidth: width, clientHeight: height } = canvas;
+    const onScreen = new THREE.Matrix4().makeScale(tall / height, -tall / height, 1).setPosition((-tall * camera.aspect) / 2, tall / 2, 0);
+    const toPixels = new THREE.Matrix4().makeScale(width / 2, -height / 2, 1).setPosition(width / 2, height / 2, 0);
+    showPageAt(t === 1 ? null : toPixels.multiply(camera.projectionMatrix).multiply(camera.matrixWorldInverse).multiply(screen.matrixWorld).multiply(onScreen));
+    this.self.visible = false;
+    this.renderer.render(world.scene, camera);
+    if (t < 1) return;
+    this.diving = null;
+    done();
+  }
 
   private showOther(other: Other, now: number, seconds: number) {
     const { orb, body, tag } = other;

@@ -163,24 +163,40 @@ Admins can block an account from every room, which also disconnects it at once. 
 Clicking the logo moves to the next theme: Windows XP (the one new visitors get), Hello Kitty, Goth, Country, Vaporwave, then Matrix. The choice is kept in that browser only. `client/src/themes.ts` lists them; each has
 
 - colours, in `client/src/styles.css` (Goth's are the defaults) and, for code, in `client/src/monacoSetup.ts`
-- artwork in `client/src/assets`: a looping video and its first frame, played by `client/src/background.ts`; for Matrix digital rain, drawn by `client/src/rain.ts` in the same font as the rest of that theme; for Hello Kitty an animated GIF and a still for people who ask for less motion
+- artwork in `client/src/assets`: a looping video and its first frame, played by `client/src/background.ts`; for Matrix digital rain, drawn by `client/src/rain.ts` in the same font as the rest of that theme; for Country a painting, with leaves blown over it by `client/src/leaves.ts`; for Hello Kitty an animated GIF and a still for people who ask for less motion
 - background sound, in `client/src/ambience.ts`
 - key sounds, in `client/src/sounds.ts`
-- a small surprise that turns up now and then, in `client/src/components/Eggs.tsx`: Notey the notepad, falling hearts, bats, a tumbleweed, a drifting bust, a white rabbit. The sparkle button at the top right turns them off. People who ask their device for less motion get only Notey
+- a small surprise that turns up now and then, in `client/src/eggs`. `Eggs.tsx` says how often: the more it asks of people, the rarer it is
 
-**White Noise** is hidden: click the logo on the start page 20 times, with no pause longer than 10 seconds. It is a white title page, and behind Start a small pixelated 3D house with an endless staircase outside. Everyone there is a white orb with a name tag. Leaving (the laptop, the Menu button or Q) shows how deep you went and offers to record it.
+| Theme | Surprise |
+| --- | --- |
+| Windows XP | Notey, a pixel notepad with a window of tips and jokes |
+| Hello Kitty | Hearts and sweets rain down |
+| Goth | A skeleton's hand waves. Click it, and it comes back with a golden key, which then stays in the settings |
+| Country | A tumbleweed rolls by. Shoot it |
+| Vaporwave | A statue drifts by. Click it to visit the place behind it |
+| Matrix | A question about object-oriented Java, with three answers. After editing `questions.ts`, run `node client/tools/check-quiz.mjs` to check the answers with your JDK |
 
+The settings turn surprises off. People who ask their device for less motion get only those that keep still.
+
+**The place behind the statue** is a pixelated 3D scene in `client/src/dream`: a marble head under a striped sun, on a neon grid. It looks endless, but nobody gets further than 15 metres. Click the statue to go back. It lies over the page, so a room stays open underneath.
+
+**White Noise** is hidden: click the logo on the start page 20 times, with no pause longer than 10 seconds. It is a white title page, and behind Start a small pixelated 3D house with an endless staircase outside. Everyone there is a white orb with a name tag. Leaving (the laptop, the Menu button or Q) shows how deep you went and offers to record it. The laptop shows the theme you came from, and using it zooms into its screen until that is the start page.
+
+- `client/src/places` has what both 3D places share: walking, looking and loading models
 - `client/src/whiteNoise` holds all of it, downloaded only when it is found: `world.ts` is the house and stairs, `game.ts` the walking and drawing (three.js), `connection.ts` the other players. The hum is in `ambience.ts`
 - `server/src/whiteNoise.ts` is the shared world, at `/ws/white-noise`, behind the same sign-in. It sends nobody's email address, and counts steps no faster than an orb can run
 - High scores are in `server/data/white-noise.json`. Each is signed with `SESSION_SECRET`, and visitors' browsers keep copies that fill the list again after a free server loses its disk. Changing the secret makes old copies worthless
 
 Fonts come from [Fontsource](https://fontsource.org) under the SIL Open Font License. `matrix-rain.woff2` is the katakana cut out of M PLUS 1 Code.
 
-On phones the code fills the screen: files open as a drawer, the console folds down to its tabs, and everything else is behind one settings button (`client/src/components/SettingsMenu.tsx`).
+The furniture and statues in `client/public/models` are [Poly Haven](https://polyhaven.com/models) scans, released under CC0. They were cut down to few triangles and small textures, which is all a pixelated picture shows.
+
+The settings button at the top right (`client/src/components/SettingsMenu.tsx`) holds everything that is not needed all the time. On phones the code fills the screen: files open as a drawer, and the console folds down to its tabs.
 
 `client/public/theme.js` sets the theme before the page is drawn, so the wrong one never flashes up.
 
-The sliders at the top right set the ambience and the key sounds separately, from 0 to 100% (50% at first), and are remembered in that browser. Both go through one limiter, so overlapping sounds cannot clip.
+The sliders in the settings set the ambience and the key sounds separately, from 0 to 100% (50% at first), and are remembered in that browser. Both go through one limiter, so overlapping sounds cannot clip.
 
 Background sound fades out in hidden tabs. Browsers allow sound only after a click or key press, and the recordings are downloaded only then. Goth adds throat singing, made from oscillators, on the menu pages. Its wind is played slower and filtered, which makes it deeper and calmer.
 

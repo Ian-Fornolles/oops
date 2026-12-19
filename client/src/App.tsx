@@ -4,12 +4,13 @@ import { MAX_TAG } from "../../shared/whiteNoise.ts";
 import { setScene } from "./ambience.ts";
 import { JoinForm, Landing } from "./components/Landing.tsx";
 import { SignIn } from "./components/SignIn.tsx";
-import { isHiddenTheme, onThemeChange, setHiddenTheme } from "./themes.ts";
+import { currentPlace, goTo, onThemeChange } from "./themes.ts";
 
 // Keeps Monaco out of the landing page's download.
 const Workspace = lazy(() => import("./components/Workspace.tsx"));
 
 const WhiteNoise = lazy(() => import("./whiteNoise/WhiteNoise.tsx"));
+const Dream = lazy(() => import("./dream/Dream.tsx"));
 
 const roomFromUrl = () => /^\/r\/([0-9a-f]{20}(?:[0-9a-f]{20})?)\/?$/.exec(location.pathname)?.[1] ?? null;
 
@@ -33,12 +34,12 @@ export function App() {
   const [roomId, setRoomId] = useState(roomFromUrl);
   const [name, setName] = useState(() => sessionStorage.getItem(CONFIRMED));
   const savedName = localStorage.getItem(NAME) ?? site?.account?.name.slice(0, 40) ?? "";
-  const inWhiteNoise = useSyncExternalStore(onThemeChange, isHiddenTheme);
+  const place = useSyncExternalStore(onThemeChange, currentPlace);
   const mustSignIn = site !== null && site.googleClientId !== null && site.account === null;
 
   useEffect(() => {
     const onPop = () => {
-      setHiddenTheme(false);
+      goTo(null);
       setRoomId(roomFromUrl());
     };
     window.addEventListener("popstate", onPop);
@@ -63,20 +64,33 @@ export function App() {
     setRoomId(null);
   };
 
+  // While people are in one of the 3D places, the page waits behind it.
+  const isInWhiteNoise = place === "white-noise" && site !== null && !mustSignIn && !roomId;
+  const isElsewhere = isInWhiteNoise || place === "dream";
+  useEffect(() => {
+    document.body.inert = isElsewhere;
+  }, [isElsewhere]);
+
   if (!site) return null;
-  if (mustSignIn) return <SignIn clientId={site.googleClientId!} onSignedIn={signedIn} />;
-  if (!roomId && inWhiteNoise)
-    return (
-      <Suspense fallback={<div style={{ position: "fixed", inset: 0, background: "#fff" }} />}>
-        {/* Only a name they chose here: the suggested one may be their real one. */}
-        <WhiteNoise name={localStorage.getItem(NAME)?.trim().slice(0, MAX_TAG) ?? ""} onLeave={() => setHiddenTheme(false)} />
-      </Suspense>
-    );
-  if (!roomId) return <Landing site={site} savedName={savedName} onEnter={enter} onSecret={() => setHiddenTheme(true)} />;
-  if (!name) return <JoinForm account={site.account} roomId={roomId} savedName={savedName} onJoin={confirm} onLeave={leave} />;
-  return (
+  const page = mustSignIn ? (
+    <SignIn clientId={site.googleClientId!} onSignedIn={signedIn} />
+  ) : !roomId ? (
+    <Landing site={site} savedName={savedName} onEnter={enter} onSecret={() => goTo("white-noise")} />
+  ) : !name ? (
+    <JoinForm account={site.account} roomId={roomId} savedName={savedName} onJoin={confirm} onLeave={leave} />
+  ) : (
     <Suspense fallback={<p className="full-message">Opening workspace…</p>}>
       <Workspace key={roomId} roomId={roomId} name={name} onLeave={leave} />
     </Suspense>
+  );
+  return (
+    <>
+      {page}
+      <Suspense fallback={<div style={{ position: "fixed", inset: 0, zIndex: 20, background: place === "dream" ? "#1b0c52" : "#fff" }} />}>
+        {/* Only a name they chose here: the suggested one may be their real one. */}
+        {isInWhiteNoise && <WhiteNoise name={localStorage.getItem(NAME)?.trim().slice(0, MAX_TAG) ?? ""} onLeave={() => goTo(null)} />}
+        {place === "dream" && <Dream onLeave={() => goTo(null)} />}
+      </Suspense>
+    </>
   );
 }
