@@ -1,14 +1,15 @@
 /**
  * The site's background sound, one per theme. Windows XP has bright early-2000s synths over a
  * summer meadow, Hello Kitty jazz piano in a café, Country folk songs of the Oregon Trail over
- * prairie crickets, and Goth wind in cottonwood trees, with throat singing over it on the menu
+ * prairie crickets, Vaporwave a slowed-down tune in an empty mall, and Goth wind in cottonwood trees, with throat singing over it on the menu
  * pages, made in the browser from oscillators.
  */
 import countryUrl from "./assets/country-music.mp3";
 import kittyUrl from "./assets/kitty-music.mp3";
+import vaporwaveUrl from "./assets/vaporwave-music.mp3";
 import windUrl from "./assets/wind.mp3";
 import xpUrl from "./assets/xp-music.mp3";
-import { audioContext, createSwitch, isMuted, LOUDNESS, output } from "./sounds.ts";
+import { ambienceLevel, audioContext, createSwitch, isMuted, maySound, output } from "./sounds.ts";
 import { currentTheme, onThemeChange, type ThemeId } from "./themes.ts";
 
 // People who had already turned sounds off do not get surprised by wind.
@@ -36,6 +37,7 @@ const RECORDINGS: Record<ThemeId, { url: string; period: number }> = {
   kitty: { url: kittyUrl, period: 158 },
   goth: { url: windUrl, period: 104 },
   country: { url: countryUrl, period: 172 },
+  vaporwave: { url: vaporwaveUrl, period: 128 },
 };
 const LOOP_START = 0.5;
 /** Played slower than recorded: the wind gets deeper, and its gusts longer and calmer. */
@@ -171,7 +173,8 @@ const VOLUME: Record<ThemeId, Record<Scene, number>> = {
   xp: { menu: 1.6, workspace: 0.95 },
   kitty: { menu: 2.6, workspace: 1.7 },
   goth: { menu: 0.72, workspace: 1.2 },
-  country: { menu: 2.5, workspace: 1.5 },
+  country: { menu: 3, workspace: 2.1 },
+  vaporwave: { menu: 2.4, workspace: 1.6 },
 };
 const CHANT_VOLUME = 1.35;
 const isChanting = () => scene === "menu" && currentTheme().id === "goth";
@@ -192,12 +195,11 @@ let phrases = 0;
 
 const RETRY_MS = 30_000;
 
-const wanted = () => ambienceSwitch.isOn() && !document.hidden;
+const wanted = () => ambienceSwitch.isOn() && ambienceLevel.get() > 0 && !document.hidden;
 
 function build(audio: AudioContext): Player {
   const master = gain(audio, 0);
-  // The shared output multiplies by LOUDNESS, which suits clicks; this keeps its own level.
-  master.connect(gain(audio, 1 / LOUDNESS)).connect(output(audio));
+  master.connect(output(audio, "ambience"));
   const chant = gain(audio, 0);
   chant.connect(master);
   return { audio, master, bed: null, chant, hall: createHall(audio, chant) };
@@ -234,7 +236,7 @@ function changeBed(player: Player, theme: ThemeId) {
 function update() {
   try {
     if (!player) {
-      if (!wanted()) return;
+      if (!wanted() || !maySound()) return;
       const audio = audioContext();
       // Browsers stay silent until the visitor clicks or types; startAmbience tries again then.
       if (audio.state !== "running") return;
@@ -266,7 +268,7 @@ export function setScene(next: Scene) {
 
 export function startAmbience() {
   const wake = () => {
-    if (!wanted()) return;
+    if (!wanted() || !maySound()) return;
     try {
       const audio = audioContext();
       if (audio.state === "running") update();
@@ -276,12 +278,12 @@ export function startAmbience() {
     }
   };
   for (const event of ["pointerdown", "keydown", "touchend"]) window.addEventListener(event, wake, true);
-  ambienceSwitch.onChange(() => {
-    wake();
-    update();
-  });
+  for (const setting of [ambienceSwitch, ambienceLevel])
+    setting.onChange(() => {
+      wake();
+      update();
+    });
   onThemeChange(update);
   document.addEventListener("visibilitychange", update);
   setInterval(update, 1000);
-  wake(); // works at once where the browser already trusts the site
 }

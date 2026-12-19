@@ -4,6 +4,7 @@ export const THEMES = [
   { id: "kitty", name: "Hello Kitty", icon: ["f06a9b", "ffffff"] },
   { id: "goth", name: "Goth", icon: ["0a0a0a", "e6e2d8"] },
   { id: "country", name: "Country", icon: ["252d30", "eda65f"] },
+  { id: "vaporwave", name: "Vaporwave", icon: ["2a1260", "ff7ad9"] },
 ] as const;
 
 export type Theme = (typeof THEMES)[number];

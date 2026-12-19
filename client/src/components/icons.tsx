@@ -18,3 +18,5 @@ export const SoundOnIcon = icon(<path d="M2 6h2l4-3v10L4 10H2V6ZM11 6v4M14 4v8" 
 export const SoundOffIcon = icon(<path d="M2 6h2l4-3v10L4 10H2V6ZM11 6l4 4M15 6l-4 4" />);
 export const WindOnIcon = icon(<path d="M2 6h8V3H8M2 9h11v3h-2M2 12h5" />);
 export const WindOffIcon = icon(<path d="M2 6h5M2 9h4M2 12h3M9 6l5 5M14 6l-5 5" />);
+export const SparkleIcon = icon(<path d="M7 2v10M2 7h10M13 11v4M11 13h4" />);
+export const SparkleOffIcon = icon(<path d="M7 2v10M2 7h10" opacity="0.5" />);

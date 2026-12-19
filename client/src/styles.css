@@ -44,7 +44,7 @@
   --line: #7f9db9;
   --text: #0b2350;
   --muted: #3f5477;
-  --accent: #245edb;
+  --accent: #1d52c4;
   --sun: #825400;
   --good: #1b701b;
   --bad: #b3201a;
@@ -89,7 +89,7 @@
   --line: #e79ab8;
   --text: #5c1a38;
   --muted: #8a3d60;
-  --accent: #d6336c;
+  --accent: #b81f55;
   --sun: #8a4b00;
   --good: #2f6b3f;
   --bad: #b3123a;
@@ -138,6 +138,35 @@
   --title: "Rye", "Rockwell", serif;
 }
 
+/* Vaporwave: neon pink and cyan on a purple night, with a sunset on every button. */
+:root[data-theme="vaporwave"] {
+  --bg: #180b3ad9;
+  --panel: #241152e6;
+  --solid: #21104a;
+  --raised: #371c70;
+  --hover: #4d2a94;
+  --line: #8f62d6;
+  --text: #f4e9ff;
+  --muted: #c9b5f2;
+  --accent: #5ee7f2;
+  --sun: #ffc08a;
+  --good: #7ff0c8;
+  --bad: #ff92ad;
+  --info: #8fd8ff;
+  --danger: #b3205f;
+  --danger-hover: #cc2f72;
+  --primary: linear-gradient(90deg, #ff86dc, #ffa98f);
+  --primary-hover: linear-gradient(90deg, #ffa6e6, #ffc3ae);
+  --on-primary: #26083f;
+  --placeholder: #a996d8;
+  --row: #4d2a9499;
+  --row-active: #55309e;
+  --confirm: #5a1746;
+  --shadow: #ff4fd04d;
+  --page: #1b0c52;
+  --title: "Righteous", "Arial Rounded MT Bold", sans-serif;
+}
+
 /* For all but Hello Kitty, the video's first frame; background.ts plays the rest over it. */
 body::before {
   content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
@@ -147,6 +176,7 @@ body::before {
 :root:is([data-theme="kitty"], [data-theme="country"]) body::before, :root[data-theme="country"] .background { image-rendering: pixelated; }
 :root[data-theme="kitty"] body::before { background-image: url("./assets/kitty.gif"); }
 :root[data-theme="country"] body::before { background-image: url("./assets/country.webp"); }
+:root[data-theme="vaporwave"] body::before { background-image: url("./assets/vaporwave.webp"); }
 @media (prefers-reduced-motion: reduce) {
   :root[data-theme="kitty"] body::before { background-image: url("./assets/kitty.webp"); }
 }
@@ -205,10 +235,24 @@ input::placeholder { color: var(--placeholder); }
 .field { display: grid; gap: 6px; color: var(--muted); flex: 1; min-width: 0; }
 .field input { padding: 9px 11px; color: var(--text); background: var(--panel); }
 .join { display: flex; align-items: end; gap: 8px; padding-top: 16px; border-top: 1px solid var(--line); }
-.sounds { display: flex; gap: 2px; }
+.sounds { display: flex; align-items: center; gap: 8px; }
+.sounds.corner { position: absolute; top: 14px; right: 14px; z-index: 2; padding: 5px 8px; border: 1px solid var(--line); background: var(--bg); }
+.channel { display: flex; align-items: center; gap: 3px; }
+.channel input {
+  appearance: none; width: 64px; height: 20px; margin: 0; padding: 0; border: 0; background: none; cursor: pointer; touch-action: none;
+  --track: linear-gradient(90deg, var(--accent) var(--level), var(--raised) var(--level));
+}
+.channel input::-webkit-slider-runnable-track { height: 6px; border: 1px solid var(--line); background: var(--track); }
+.channel input::-moz-range-track { height: 4px; border: 1px solid var(--line); background: var(--track); }
+.channel input::-webkit-slider-thumb { appearance: none; width: 10px; height: 16px; margin-top: -6px; border: 1px solid var(--line); background: var(--thumb, var(--text)); }
+.channel input::-moz-range-thumb { width: 8px; height: 14px; border: 1px solid var(--line); border-radius: 0; background: var(--thumb, var(--text)); }
+:root[data-theme="xp"] .channel input { --thumb: linear-gradient(#fff, #cfe0fb); }
+:root[data-theme="xp"] .channel input::-webkit-slider-thumb { border-radius: 2px 2px 5px 5px; }
+:root[data-theme="kitty"] .channel input { --thumb: #fff; }
+:root[data-theme="kitty"] .channel input::-webkit-slider-thumb { width: 16px; border: 3px solid var(--accent); border-radius: 50%; }
+:root[data-theme="country"] .channel input { --thumb: linear-gradient(#f9dc94, #cf8a2c); }
+:root[data-theme="vaporwave"] .channel input { --thumb: #ff86dc; }
 .sound.off { opacity: 0.65; }
-.card-top { display: flex; align-items: start; justify-content: space-between; }
-.card .card-top button { padding: 4px; }
 .recent { display: grid; gap: 6px; padding-top: 16px; border-top: 1px solid var(--line); min-width: 0; }
 .recent h2 { font: inherit; color: var(--muted); }
 .recent ul { max-height: 150px; overflow: auto; }
@@ -224,13 +268,14 @@ input::placeholder { color: var(--placeholder); }
 @media (min-width: 960px) { .landing { justify-items: start; padding-left: 4vw; } .card { width: min(400px, 33vw); } }
 
 /* The logo, which changes the theme */
-button.logo, .card .card-top button.logo { position: relative; display: inline-block; padding: 0; border: 0; background-color: transparent; }
+button.logo, .card h1 button.logo { position: relative; display: inline-block; padding: 0; border: 0; background-color: transparent; }
 button.logo:hover:not(:disabled) { background-color: transparent; filter: brightness(1.12); }
 button.logo:active { translate: 1px 1px; }
 .logo-o { font-size: 1.45em; line-height: 0; }
 :root:is([data-theme="xp"], [data-theme="kitty"]) .logo { font-weight: 800; letter-spacing: -0.03em; }
 :root:not([data-theme="goth"]) .logo-o { font-size: 1em; }
-/* These letters are wider than Goth's, and would run into the sound buttons on a phone. */
+@media (max-width: 640px) { .landing { padding-top: 64px; } }
+/* These letters are wider than Goth's, and would leave the card on a phone. */
 @media (max-width: 480px) { :root:not([data-theme="goth"]) .card h1 { font-size: 58px; } }
 
 /* Two glossy bubbles, one sky and one grass, and the orange of the old wordmark. */
@@ -248,6 +293,9 @@ button.logo:active { translate: 1px 1px; }
 
 :root[data-theme="country"] button.logo:is(*, :hover) { filter: drop-shadow(0 0 0.5px #1a0f08) drop-shadow(0.03em 0.04em 0 #1a0f08); }
 :root[data-theme="country"] .logo { color: transparent; background-image: linear-gradient(#b5561c 12%, #f2a33c 34%, #fff0b0 50%, #f0b040 58%, #a8521a 88%); background-clip: text; }
+
+:root[data-theme="vaporwave"] .logo { color: transparent; background-image: linear-gradient(#5ee7f2 12%, #f4f0ff 46%, #ff6fd0 54%, #ffb07a 90%); background-clip: text; }
+:root[data-theme="vaporwave"] button.logo:is(*, :hover) { filter: drop-shadow(0.025em 0.02em 0 #d426a8) drop-shadow(-0.02em 0 0 #1b6fc4); }
 
 /* Workspace */
 .ide {
@@ -383,3 +431,68 @@ button.logo:active { translate: 1px 1px; }
   .ide { grid-template-columns: min(var(--explorer), 32vw) 5px minmax(0, 1fr); }
   .toolbar { flex-wrap: wrap; }
 }
+
+/* Surprises, from Eggs.tsx. All but Notey let every click through to what is under them. */
+.egg { position: fixed; inset: 0; z-index: 8; overflow: hidden; pointer-events: none; contain: strict; }
+
+.tumbleweed { position: absolute; bottom: 26px; left: 0; width: var(--size); animation: egg-cross 12.5s linear both; }
+.tumbleweed-bounce { animation: tumble-bounce 1.25s cubic-bezier(0.3, 0, 0.7, 1) infinite alternate; }
+.tumbleweed svg { display: block; animation: tumble-roll 2.1s linear infinite; }
+@keyframes egg-cross { from { translate: -120px 0; } to { translate: calc(100vw + 120px) 0; } }
+@keyframes tumble-bounce { from { translate: 0 0; } 60% { translate: 0 -26px; } to { translate: 0 -34px; } }
+@keyframes tumble-roll { to { rotate: 1turn; } }
+
+.heart { position: absolute; top: -32px; left: var(--x); width: var(--size); fill: var(--tint); stroke: #fff; stroke-width: 2; opacity: 0; animation: heart-fall var(--fall) linear var(--wait) both; }
+@keyframes heart-fall {
+  from { translate: 0 0; rotate: -14deg; opacity: 0; }
+  10% { opacity: 0.75; }
+  50% { translate: var(--sway) 52vh; rotate: 14deg; }
+  85% { opacity: 0.7; }
+  to { translate: 0 105vh; rotate: -14deg; opacity: 0; }
+}
+
+.bat { position: absolute; top: var(--y); left: 0; width: var(--size); animation: bat-cross 7.5s linear var(--wait) both; }
+.bat svg { display: block; fill: #d8d2c4; stroke: #0a0a0a; stroke-width: 2; paint-order: stroke; animation: bat-flap var(--flap) ease-in-out infinite alternate; }
+@keyframes bat-cross {
+  from { translate: calc(100vw + 60px) 0; }
+  30% { translate: 70vw var(--drop); }
+  65% { translate: 32vw calc(var(--drop) * -0.8); }
+  to { translate: -80px var(--drop); }
+}
+@keyframes bat-flap { to { scale: 1 0.35; } }
+
+.bust { position: absolute; top: var(--y); left: 0; width: 120px; opacity: 0.8; animation: bust-cross 21.5s linear both; }
+.bust-float { position: relative; animation: bust-float 3.5s ease-in-out infinite alternate; }
+.bust img { display: block; width: 100%; filter: drop-shadow(-3px 0 0 #5ee7f299) drop-shadow(3px 0 0 #ff4fd099); }
+.bust .bust-glitch { position: absolute; inset: 0; opacity: 0; animation: bust-glitch 4.3s steps(1) infinite; }
+@keyframes bust-cross { from { translate: calc(100vw + 30px) 0; } to { translate: -170px 0; } }
+@keyframes bust-float { from { translate: 0 -10px; rotate: -4deg; } to { translate: 0 14px; rotate: 5deg; } }
+/* Slices slip sideways now and then. Never a flash of the whole picture. */
+@keyframes bust-glitch {
+  0%, 100% { opacity: 0; }
+  70% { opacity: 1; translate: 12px 0; clip-path: inset(22% 0 66% 0); }
+  74% { opacity: 1; translate: -14px 0; clip-path: inset(48% 0 38% 0); }
+  78% { opacity: 1; translate: 9px 0; clip-path: inset(74% 0 14% 0); }
+  82% { opacity: 0; }
+}
+
+/* Only the parts you can see take clicks. */
+.notey { position: fixed; right: 18px; bottom: 70px; z-index: 9; display: flex; align-items: end; gap: 8px; pointer-events: none; animation: notey-in 0.5s ease-out both; }
+.notey button, .notey-bubble { pointer-events: auto; }
+.notey-body { position: relative; flex: none; }
+.notey .notey-face { width: 62px; padding: 0; border: 0; background: none; }
+.notey .notey-face:hover { background: none; filter: brightness(1.05); }
+.notey-face svg { width: 100%; animation: notey-bob 2.4s ease-in-out infinite alternate; }
+.notey-eyes { transform-box: fill-box; transform-origin: center; animation: notey-blink 4.5s infinite; }
+.notey .notey-close { position: absolute; top: -12px; right: -12px; padding: 2px; border: 1px solid var(--line); background: var(--raised); color: var(--text); }
+.notey .notey-close:hover { background: var(--hover); }
+.notey-hint, .notey-bubble { border: 1px solid #a08c3c; border-radius: 8px; background: #ffffe1; color: #2b2400; box-shadow: 3px 3px 0 var(--shadow); }
+.notey-hint { padding: 4px 10px; margin-bottom: 34px; }
+.notey-bubble { display: grid; gap: 8px; width: min(440px, calc(100vw - 120px)); padding: 10px 12px; margin-bottom: 0; }
+.notey-choices { display: flex; flex-wrap: wrap; gap: 6px; }
+.notey-choices button { padding: 3px 8px; }
+.notey-bubble .link { justify-self: start; color: #5c5010; }
+@keyframes notey-in { from { translate: 0 30px; opacity: 0; } }
+@keyframes notey-bob { to { translate: 0 -4px; } }
+@keyframes notey-blink { 0%, 94%, 100% { scale: 1; } 97% { scale: 1 0.1; } }
+@media (prefers-reduced-motion: reduce) { .notey, .notey * { animation: none !important; } }

@@ -1,10 +1,10 @@
-import { useSyncExternalStore, type ReactNode } from "react";
+import { useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
 import { ambienceSwitch } from "../ambience.ts";
-import { play, soundSwitch, type Switch } from "../sounds.ts";
-import { SoundOffIcon, SoundOnIcon, WindOffIcon, WindOnIcon } from "./icons.tsx";
+import { ambienceLevel, DEFAULT_LEVEL, keyLevel, play, soundSwitch, type Level, type Switch } from "../sounds.ts";
+import { eggSwitch } from "./Eggs.tsx";
+import { SoundOffIcon, SoundOnIcon, SparkleIcon, SparkleOffIcon, WindOffIcon, WindOnIcon } from "./icons.tsx";
 
-function Toggle({ of, name, on, off }: { of: Switch; name: string; on: ReactNode; off: ReactNode }) {
-  const isOn = useSyncExternalStore(of.onChange, of.isOn);
+function Toggle({ isOn, name, icon, onClick }: { isOn: boolean; name: string; icon: ReactNode; onClick(): void }) {
   return (
     <button
       type="button"
@@ -12,21 +12,68 @@ function Toggle({ of, name, on, off }: { of: Switch; name: string; on: ReactNode
       aria-pressed={isOn}
       aria-label={name}
       title={`Turn ${name.toLowerCase()} ${isOn ? "off" : "on"}`}
-      onClick={() => {
-        of.set(!isOn);
-        if (of === soundSwitch) play("key"); // silent when just turned off
-      }}
+      onClick={onClick}
     >
-      {isOn ? on : off}
+      {icon}
     </button>
   );
 }
 
-export function SoundToggle() {
+interface ChannelProps {
+  of: Switch;
+  level: Level;
+  name: string;
+  on: ReactNode;
+  off: ReactNode;
+  /** Lets the visitor hear a new setting. */
+  preview?(): void;
+}
+
+/** A mute button and a volume slider that stay in step: sliding up unmutes, and unmuting is never silent. */
+function Channel({ of, level, name, on, off, preview }: ChannelProps) {
+  const isSwitchedOn = useSyncExternalStore(of.onChange, of.isOn);
+  const value = useSyncExternalStore(level.onChange, level.get);
+  const isOn = isSwitchedOn && value > 0;
+  const percent = isSwitchedOn ? Math.round(value * 100) : 0;
   return (
-    <span className="sounds">
-      <Toggle of={ambienceSwitch} name="Background sound" on={<WindOnIcon />} off={<WindOffIcon />} />
-      <Toggle of={soundSwitch} name="Key sounds" on={<SoundOnIcon />} off={<SoundOffIcon />} />
+    <span className="channel">
+      <Toggle
+        isOn={isOn}
+        name={name}
+        icon={isOn ? on : off}
+        onClick={() => {
+          if (!isOn && value === 0) level.set(DEFAULT_LEVEL);
+          of.set(!isOn);
+          preview?.();
+        }}
+      />
+      <input
+        type="range"
+        min={0}
+        max={100}
+        value={percent}
+        aria-label={`${name} volume`}
+        title={`${name} volume: ${percent}%`}
+        style={{ "--level": `${percent}%` } as CSSProperties}
+        onChange={(event) => {
+          const next = Number(event.target.value) / 100;
+          level.set(next);
+          if (next > 0 && !isSwitchedOn) of.set(true);
+        }}
+        onPointerUp={preview}
+      />
     </span>
+  );
+}
+
+/** The sound controls at the top right of every page. */
+export function SoundToggle({ corner = false }: { corner?: boolean }) {
+  const hasEggs = useSyncExternalStore(eggSwitch.onChange, eggSwitch.isOn);
+  return (
+    <div className={corner ? "sounds corner" : "sounds"} role="group" aria-label="Sound and surprises">
+      <Channel of={ambienceSwitch} level={ambienceLevel} name="Ambience" on={<WindOnIcon />} off={<WindOffIcon />} />
+      <Channel of={soundSwitch} level={keyLevel} name="Keyboard" on={<SoundOnIcon />} off={<SoundOffIcon />} preview={() => play("key")} />
+      <Toggle isOn={hasEggs} name="Surprises" icon={hasEggs ? <SparkleIcon /> : <SparkleOffIcon />} onClick={() => eggSwitch.set(!hasEggs)} />
+    </div>
   );
 }

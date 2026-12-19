@@ -1,7 +1,9 @@
 /**
  * Small sounds for each key, and one when code is saved. Goth's are synthesized; Windows XP
- * has recorded bubbles, Hello Kitty a hand stroking fur, and Country gunfire from old westerns.
+ * has recorded bubbles, Hello Kitty a hand stroking fur, Country gunfire from old westerns, and
+ * Vaporwave low synth bass. The page's shared output, with its volume controls, is here too.
  */
+import bassUrl from "./assets/bass.mp3";
 import bubblesUrl from "./assets/bubbles.mp3";
 import furUrl from "./assets/fur.mp3";
 import gunsUrl from "./assets/guns.mp3";
@@ -36,6 +38,36 @@ export function createSwitch(key: string, initially: boolean): Switch {
   };
 }
 
+/** A volume from 0 to 1, remembered in this browser. */
+export interface Level {
+  get(): number;
+  set(value: number): void;
+  onChange(listener: () => void): () => void;
+}
+
+export const DEFAULT_LEVEL = 0.5;
+
+function createLevel(key: string): Level {
+  const saved = Number.parseFloat(localStorage.getItem(key) ?? "");
+  let level = saved >= 0 && saved <= 1 ? saved : DEFAULT_LEVEL;
+  const listeners = new Set<() => void>();
+  return {
+    get: () => level,
+    set(value) {
+      level = Math.min(1, Math.max(0, value));
+      localStorage.setItem(key, String(level));
+      for (const listener of listeners) listener();
+    },
+    onChange(listener) {
+      listeners.add(listener);
+      return () => void listeners.delete(listener);
+    },
+  };
+}
+
+export const ambienceLevel = createLevel("oops.ambienceVolume");
+export const keyLevel = createLevel("oops.keyVolume");
+
 // "oops.muted" is how the first version stored it.
 export const isMuted = () => !soundSwitch.isOn();
 export const soundSwitch = createSwitch("oops.sounds", localStorage.getItem("oops.muted") !== "1");
@@ -46,19 +78,73 @@ let lastKey = 0;
 /** The page's one audio context. Silent until the visitor has clicked or typed; browsers insist. */
 export const audioContext = () => (context ??= new AudioContext({ latencyHint: "interactive" }));
 
-export const LOUDNESS = 3;
-const outputs = new WeakMap<BaseAudioContext, AudioNode>();
+/**
+ * Whether the browser allows sound yet. Until the first click or key press, even asking for it
+ * logs a warning.
+ */
+export const maySound = () => navigator.userActivation?.hasBeenActive ?? true;
 
-/** Boosts everything close to full volume, and rounds off peaks so fast typing cannot crackle. */
-export function output(audio: BaseAudioContext): AudioNode {
-  let shaper = outputs.get(audio) as WaveShaperNode | undefined;
-  if (!shaper) {
-    shaper = audio.createWaveShaper();
-    shaper.curve = Float32Array.from({ length: 2049 }, (_, i) => Math.tanh((i / 1024 - 1) * LOUDNESS));
-    shaper.connect(audio.destination);
-    outputs.set(audio, shaper);
+/** Full volume for each channel, which its slider then turns down. Keys sit well below the music. */
+const FULL = { ambience: 1.7, keys: 1.15 };
+type Channel = keyof typeof FULL;
+
+/** Loudest the limiter lets through, in decibels below the maximum. */
+const CEILING_DB = -9;
+const RATIO = 20;
+
+const outputs = new WeakMap<BaseAudioContext, Record<Channel, GainNode>>();
+
+/** The last stop before the speakers: holds down whatever piles up, so nothing can clip. */
+function createLimiter(audio: BaseAudioContext): AudioNode {
+  const limiter = audio.createDynamicsCompressor();
+  limiter.threshold.value = CEILING_DB;
+  limiter.knee.value = 4;
+  limiter.ratio.value = RATIO;
+  limiter.attack.value = 0.002;
+  limiter.release.value = 0.16;
+  // Browsers make a compressor's output louder to make up for it. Take that back out.
+  const undo = audio.createGain();
+  undo.gain.value = 10 ** ((CEILING_DB * (1 - 1 / RATIO) * 0.6) / 20);
+  // Catches the first instant of a bang, before the limiter reacts. Changes nothing below 0.7.
+  const safety = audio.createWaveShaper();
+  safety.curve = Float32Array.from({ length: 4097 }, (_, i) => {
+    const x = i / 2048 - 1;
+    const over = Math.abs(x) - 0.7;
+    return over <= 0 ? x : Math.sign(x) * (0.7 + 0.25 * Math.tanh(over / 0.25));
+  });
+  limiter.connect(undo).connect(safety).connect(audio.destination);
+  return limiter;
+}
+
+/** Where a sound goes to be heard. Each channel has its own volume; both share the limiter. */
+export function output(audio: BaseAudioContext, channel: Channel): AudioNode {
+  let channels = outputs.get(audio);
+  if (!channels) {
+    const limiter = createLimiter(audio);
+    const create = (name: Channel, level: Level, isOn: () => boolean, onSwitch: Switch["onChange"]) => {
+      const node = audio.createGain();
+      const target = () => (isOn() ? FULL[name] * level.get() : 0);
+      node.gain.value = target();
+      const follow = () => {
+        const now = audio.currentTime;
+        // Glides, because a jump would click, then settles on the exact value: true silence at 0.
+        node.gain.cancelScheduledValues(now);
+        node.gain.setTargetAtTime(target(), now, 0.02);
+        node.gain.setValueAtTime(target(), now + 0.25);
+      };
+      level.onChange(follow);
+      onSwitch(follow);
+      node.connect(limiter);
+      return node;
+    };
+    channels = {
+      // ambience.ts fades its own switch, more slowly.
+      ambience: create("ambience", ambienceLevel, () => true, () => () => {}),
+      keys: create("keys", keyLevel, soundSwitch.isOn, soundSwitch.onChange),
+    };
+    outputs.set(audio, channels);
   }
-  return shaper;
+  return channels[channel];
 }
 
 /** A tone that slides from one pitch to another while it fades. */
@@ -73,7 +159,7 @@ function tone(audio: BaseAudioContext, from: number, to: number, seconds: number
   gain.gain.setValueAtTime(0.0001, start);
   gain.gain.exponentialRampToValueAtTime(volume, start + 0.004);
   gain.gain.exponentialRampToValueAtTime(0.0001, start + seconds);
-  oscillator.connect(gain).connect(output(audio));
+  oscillator.connect(gain).connect(output(audio, "keys"));
   oscillator.start(start);
   oscillator.stop(start + seconds);
 }
@@ -90,7 +176,7 @@ function tick(audio: BaseAudioContext, pitch: number, volume: number) {
   filter.frequency.value = pitch;
   const gain = audio.createGain();
   gain.gain.value = volume;
-  noise.connect(filter).connect(gain).connect(output(audio));
+  noise.connect(filter).connect(gain).connect(output(audio, "keys"));
   noise.start();
 }
 
@@ -109,6 +195,7 @@ const RECORDED: Partial<Record<string, Takes>> = {
   xp: { url: bubblesUrl, volume: 0.48, slotSeconds: 0.25, speed: { key: 1.15, space: 0.8, enter: 0.65, delete: 1.5 } },
   kitty: { url: furUrl, volume: 0.38, slotSeconds: 0.25, speed: { key: 1, space: 0.8, enter: 0.65, delete: 1.2 } },
   country: { url: gunsUrl, volume: 0.45, slotSeconds: 0.9, speed: { key: 1, space: 0.85, enter: 0.7, delete: 1.25 } },
+  vaporwave: { url: bassUrl, volume: 0.5, slotSeconds: 0.6, speed: { key: 1, space: 0.75, enter: 0.667, delete: 1.333 } },
 };
 
 /** Gets the theme's recording ready, so the first key press already has its sound. */
@@ -137,7 +224,7 @@ function playTake(audio: BaseAudioContext, takes: Takes, kind: Exclude<Sound, "s
   source.playbackRate.value = takes.speed[kind] * (0.94 + Math.random() * 0.12);
   const gain = audio.createGain();
   gain.gain.value = takes.volume * volume;
-  source.connect(gain).connect(output(audio));
+  source.connect(gain).connect(output(audio, "keys"));
   // A slot opens with 30 ms of silence, which keeps its neighbours out; skip most of it.
   source.start(audio.currentTime + delay, take * takes.slotSeconds + 0.02, takes.slotSeconds - 0.02);
 }
@@ -155,6 +242,12 @@ export function render(audio: BaseAudioContext, sound: Sound) {
     if (currentTheme().id === "country") {
       for (let i = 0; i < 3; i++) playTake(audio, takes, i < 2 ? "key" : "enter", i * 0.17);
       return;
+    }
+    if (currentTheme().id === "vaporwave") {
+      // Two low notes, then a glassy chord, like an old computer starting up.
+      playTake(audio, takes, "key");
+      playTake(audio, takes, "enter", 0.16);
+      return [440, 554.37, 659.25, 830.61].forEach((pitch, i) => bell(audio, pitch, 0.1 + i * 0.07));
     }
     const bubbly = currentTheme().id === "xp";
     for (let i = 0; i < (bubbly ? 4 : 1); i++) playTake(audio, takes, bubbly ? "delete" : "enter", i * 0.07, 0.7);
@@ -183,7 +276,7 @@ export function render(audio: BaseAudioContext, sound: Sound) {
 }
 
 export function play(sound: Sound) {
-  if (isMuted()) return;
+  if (isMuted() || keyLevel.get() === 0 || !maySound()) return;
   try {
     const audio = audioContext();
     if (audio.state !== "running") void audio.resume().catch(() => {});

@@ -64,8 +64,9 @@ export function Landing({ site, savedName, onEnter }: { site: SiteConfig; savedN
 
   return (
     <main className="landing">
+      <SoundToggle corner />
       <div className="card">
-        <div className="card-top"><h1><Logo /></h1><SoundToggle /></div>
+        <h1><Logo /></h1>
         <p className="lead">Write, compile and run Java together in one shared workspace.</p>
         <AccountLine account={site.account} />
         <NameField value={name} onChange={setName} />
@@ -136,6 +137,7 @@ export function JoinForm(props: { account: Account | null; roomId: string; saved
 
   return (
     <main className="landing">
+      <SoundToggle corner />
       <form className="card" onSubmit={submit}>
         <h1>Join room</h1>
         <AccountLine account={props.account} />

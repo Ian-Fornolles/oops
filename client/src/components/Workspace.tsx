@@ -162,9 +162,9 @@ function Ide({ session, onLeave }: { session: RoomSession; onLeave(): void }) {
           <SaveIcon /> {saves.unsaved || saves.at === null ? "Save" : "Saved"}
         </button>
         <People peers={peers} files={files} />
-        <SoundToggle />
         <CopyLink />
         <button title="Go to the start page" onClick={onLeave}>Leave</button>
+        <SoundToggle />
       </header>
 
       <FileExplorer session={session} files={files} peers={peers} problems={room.problems} activeId={activeId} onOpen={openFile} />

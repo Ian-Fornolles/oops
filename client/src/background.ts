@@ -1,10 +1,11 @@
 import countryVideo from "./assets/country.mp4";
 import gothVideo from "./assets/goth.mp4";
+import vaporwaveVideo from "./assets/vaporwave.mp4";
 import xpVideo from "./assets/xp.mp4";
 import { currentTheme, onThemeChange, type ThemeId } from "./themes.ts";
 
 /** Hello Kitty is an animated picture, which needs only the CSS. */
-const VIDEOS: Partial<Record<ThemeId, string>> = { xp: xpVideo, goth: gothVideo, country: countryVideo };
+const VIDEOS: Partial<Record<ThemeId, string>> = { xp: xpVideo, goth: gothVideo, country: countryVideo, vaporwave: vaporwaveVideo };
 
 /**
  * Plays the theme's looping artwork behind the site. The page's CSS already shows its first
