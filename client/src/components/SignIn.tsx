@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { Account } from "../../../shared/protocol.ts";
-import { Logo } from "./Logo.tsx";
+import { Logo, useTheme } from "./Logo.tsx";
+import type { ThemeId } from "../themes.ts";
 import { SoundToggle } from "./SoundToggle.tsx";
 
 /** The part of Google's sign-in script that is used here. */
@@ -30,10 +31,15 @@ function loadGoogle(): Promise<GoogleId> {
   return loading;
 }
 
+/** Google offers only a few looks for its button. */
+const BUTTONS: Record<ThemeId, string> = { xp: "filled_blue", kitty: "outline", goth: "filled_black" };
+
 /** Shown before everything else when the site asks visitors to sign in. */
 export function SignIn({ clientId, onSignedIn }: { clientId: string; onSignedIn(account: Account): void }) {
   const button = useRef<HTMLDivElement>(null);
   const [error, setError] = useState<string | null>(null);
+  const [google, setGoogle] = useState<GoogleId | null>(null);
+  const theme = useTheme();
 
   useEffect(() => {
     let current = true;
@@ -51,14 +57,20 @@ export function SignIn({ clientId, onSignedIn }: { clientId: string; onSignedIn(
     };
     loadGoogle().then(
       (google) => {
-        if (!current || !button.current) return;
+        if (!current) return;
         google.initialize({ client_id: clientId, callback: ({ credential }) => void submit(credential) });
-        google.renderButton(button.current, { type: "standard", theme: "filled_black", size: "large", text: "signin_with" });
+        setGoogle(google);
       },
       () => current && setError("Google's sign-in button could not load. Turn off any ad blocker for this page, then reload."),
     );
     return () => void (current = false);
   }, [clientId, onSignedIn]);
+
+  useEffect(() => {
+    if (!google || !button.current) return;
+    button.current.replaceChildren(); // Google adds a second button otherwise
+    google.renderButton(button.current, { type: "standard", theme: BUTTONS[theme.id], size: "large", text: "signin_with" });
+  }, [google, theme]);
 
   return (
     <main className="landing">

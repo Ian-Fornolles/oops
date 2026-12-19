@@ -158,11 +158,28 @@ Accounts in `ADMIN_EMAILS` get a Visitors tab with the email, display name and e
 
 Admins can block an account from every room, which also disconnects it at once. Those blocks live in the same file, so on a host that loses its disk, such as Render's free plan, put lasting ones in `BLOCKED_EMAILS`. A block stops one Google account: someone with another account and a room link can still enter. Admins cannot be blocked.
 
-### Background sound
+### Themes
 
-`client/src/ambience.ts` loops a recording of wind in trees and, on the menu pages, adds throat singing made from oscillators. It fades out in hidden tabs. Browsers allow sound only after a click or key press, and the recording is downloaded only then.
+Clicking the logo moves to the next theme: Windows XP (the one new visitors get), Hello Kitty, then Goth. The choice is kept in that browser only. `client/src/themes.ts` lists them; each has
 
-The recording, `client/src/assets/wind.mp3`, is cut from [Wind in Cottonwood Trees Utah](https://freesound.org/s/579250/) by Danjocross, released under [CC0](https://creativecommons.org/publicdomain/zero/1.0/). Two takes were levelled, blended so that they repeat without a seam, and their gusts evened out. The page plays it slower and filtered, which makes it deeper and calmer.
+- colours, in `client/src/styles.css` (Goth's are the defaults) and, for code, in `client/src/monacoSetup.ts`
+- artwork in `client/src/assets`: a picture, and for Windows XP and Goth a looping video that starts on it, played by `client/src/background.ts`
+- background sound, in `client/src/ambience.ts`
+- key sounds, in `client/src/sounds.ts`
+
+`client/public/theme.js` sets the theme before the page is drawn, so the wrong one never flashes up.
+
+Background sound fades out in hidden tabs. Browsers allow sound only after a click or key press, and the recordings are downloaded only then. Goth adds throat singing, made from oscillators, on the menu pages. Its wind is played slower and filtered, which makes it deeper and calmer.
+
+All recordings are released under [CC0](https://creativecommons.org/publicdomain/zero/1.0/), then levelled and cut to repeat without a seam:
+
+| File | Made from |
+| --- | --- |
+| `xp-music.mp3` | [Southwinds](https://freesound.org/s/818842/) by Johnmode, [frutiger aero ambient kinda chords](https://freesound.org/s/865976/) by namegirl, [Summer meadow](https://freesound.org/s/815552/) by richwise |
+| `bubbles.mp3` | [Single Water Bubbles](https://freesound.org/s/395556/) by Kinoton |
+| `kitty-music.mp3` | [Summer night piano solo](https://freesound.org/s/577844/), [Late Jazz Piano Pure](https://freesound.org/s/570349/) and [Love in the Bar](https://freesound.org/s/583527/) by szegvari, [Coffee Shop](https://freesound.org/s/403065/) by AwenAudio, [Quiet Cafe](https://freesound.org/s/437461/) by Anya_Media |
+| `fur.mp3` | [Petting Long, Coarse Fur](https://freesound.org/s/584865/) by Kawgrim |
+| `wind.mp3` | [Wind in Cottonwood Trees Utah](https://freesound.org/s/579250/) by Danjocross |
 
 ### The sandbox
 

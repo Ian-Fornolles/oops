@@ -1,4 +1,10 @@
-/** Small synthesized sounds: a soft pop for each key, and a bell when code is saved. No audio files. */
+/**
+ * Small sounds for each key, and one when code is saved. Goth's are synthesized; Windows XP
+ * has recorded bubbles and Hello Kitty a hand stroking fur.
+ */
+import bubblesUrl from "./assets/bubbles.mp3";
+import furUrl from "./assets/fur.mp3";
+import { currentTheme, onThemeChange } from "./themes.ts";
 
 export type Sound = "key" | "space" | "enter" | "delete" | "save";
 
@@ -87,7 +93,68 @@ function tick(audio: BaseAudioContext, pitch: number, volume: number) {
   noise.start();
 }
 
+/** Each recording holds this many short sounds, one after another in slots of equal length. */
+const TAKES = 12;
+const SLOT_SECONDS = 0.25;
+interface Takes {
+  url: string;
+  volume: number;
+  /** Playback speeds, so that each kind of key sounds a little different. */
+  speed: Record<Exclude<Sound, "save">, number>;
+  recording?: Promise<AudioBuffer | null>;
+  ready?: AudioBuffer | null;
+}
+const RECORDED: Partial<Record<string, Takes>> = {
+  xp: { url: bubblesUrl, volume: 0.48, speed: { key: 1.15, space: 0.8, enter: 0.65, delete: 1.5 } },
+  kitty: { url: furUrl, volume: 0.38, speed: { key: 1, space: 0.8, enter: 0.65, delete: 1.2 } },
+};
+
+/** Gets the theme's recording ready, so the first key press already has its sound. */
+export function loadKeySounds(takes = RECORDED[currentTheme().id]) {
+  if (!takes || isMuted()) return;
+  takes.recording ??= fetch(takes.url)
+    .then((response) => (response.ok ? response.arrayBuffer() : Promise.reject(new Error(String(response.status)))))
+    // An offline context may decode before the visitor's first click; a real one would log a warning.
+    .then((data) => new OfflineAudioContext(1, 1, 44100).decodeAudioData(data))
+    .then((buffer) => (takes.ready = buffer))
+    .catch(() => {
+      takes.recording = undefined; // the next key press tries again
+      return null;
+    });
+}
+
+let lastTake = -1;
+
+function playTake(audio: BaseAudioContext, takes: Takes, kind: Exclude<Sound, "save">, delay = 0, volume = 1) {
+  if (!takes.ready) return loadKeySounds(takes);
+  let take = Math.floor(Math.random() * (TAKES - 1));
+  if (take >= lastTake) take++; // never the same one twice in a row
+  lastTake = take;
+  const source = audio.createBufferSource();
+  source.buffer = takes.ready;
+  source.playbackRate.value = takes.speed[kind] * (0.94 + Math.random() * 0.12);
+  const gain = audio.createGain();
+  gain.gain.value = takes.volume * volume;
+  source.connect(gain).connect(output(audio));
+  // A slot opens with 30 ms of silence, which keeps its neighbours out; skip most of it.
+  source.start(audio.currentTime + delay, take * SLOT_SECONDS + 0.02, SLOT_SECONDS - 0.02);
+}
+
+/** A soft bell, for the saves of the two lighter themes. */
+function bell(audio: BaseAudioContext, pitch: number, delay: number) {
+  tone(audio, pitch, pitch * 0.999, 0.9, 0.16, delay);
+  tone(audio, pitch * 3, pitch * 2.99, 0.3, 0.03, delay);
+}
+
 export function render(audio: BaseAudioContext, sound: Sound) {
+  const takes = RECORDED[currentTheme().id];
+  if (takes) {
+    if (sound !== "save") return playTake(audio, takes, sound);
+    const bubbly = currentTheme().id === "xp";
+    for (let i = 0; i < (bubbly ? 4 : 1); i++) playTake(audio, takes, bubbly ? "delete" : "enter", i * 0.07, 0.7);
+    // Windows XP gets a rising open chord, Hello Kitty two notes like a music box.
+    return (bubbly ? [523.25, 783.99, 1174.66] : [1318.51, 1760]).forEach((pitch, i) => bell(audio, pitch, 0.06 + i * 0.1));
+  }
   const vary = 0.9 + Math.random() * 0.2; // never quite the same twice, like real keys
   switch (sound) {
     case "key":
@@ -130,6 +197,9 @@ export function startKeySounds() {
     lastKey = now;
     play(SPECIAL[event.key] ?? "key");
   };
+  loadKeySounds();
+  onThemeChange(() => loadKeySounds());
+  soundSwitch.onChange(() => loadKeySounds());
   // Capture, because the editor keeps some keys to itself.
   window.addEventListener("keydown", onKey, true);
 }

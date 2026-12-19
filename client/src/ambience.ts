@@ -1,9 +1,13 @@
 /**
- * The site's background sound: a recording of wind in cottonwood trees everywhere, and
+ * The site's background sound, one per theme. Windows XP has bright early-2000s synths over a
+ * summer meadow, Hello Kitty jazz piano in a café, and Goth wind in cottonwood trees, with
  * throat singing over it on the menu pages, made in the browser from oscillators.
  */
+import kittyUrl from "./assets/kitty-music.mp3";
 import windUrl from "./assets/wind.mp3";
+import xpUrl from "./assets/xp-music.mp3";
 import { audioContext, createSwitch, isMuted, LOUDNESS, output } from "./sounds.ts";
+import { currentTheme, onThemeChange, type ThemeId } from "./themes.ts";
 
 // People who had already turned sounds off do not get surprised by wind.
 export const ambienceSwitch = createSwitch("oops.ambience", !isMuted());
@@ -24,27 +28,46 @@ function gain(audio: BaseAudioContext, value: number) {
   return node;
 }
 
-// The recording repeats every 104 seconds and runs a little longer than that, so the loop can
-// turn inside it, away from the silence that MP3 adds at both ends.
-const WIND_PERIOD = 104;
+/** Seconds after which each recording repeats. All run a little longer, so the loop can turn inside them, away from the silence that MP3 adds at both ends. */
+const RECORDINGS: Record<ThemeId, { url: string; period: number }> = {
+  xp: { url: xpUrl, period: 102.748 },
+  kitty: { url: kittyUrl, period: 158 },
+  goth: { url: windUrl, period: 104 },
+};
 const LOOP_START = 0.5;
 /** Played slower than recorded: the wind gets deeper, and its gusts longer and calmer. */
 const WIND_SPEED = 0.7;
 
-export async function loadWind(audio: BaseAudioContext): Promise<AudioBuffer> {
-  const response = await fetch(windUrl);
-  if (!response.ok) throw new Error(`The wind recording did not load (${response.status})`);
+async function load(audio: BaseAudioContext, theme: ThemeId): Promise<AudioBuffer> {
+  const response = await fetch(RECORDINGS[theme].url);
+  if (!response.ok) throw new Error(`The ${theme} recording did not load (${response.status})`);
   return audio.decodeAudioData(await response.arrayBuffer());
 }
 
-/** Plays the recording for ever, starting at `from` seconds into it. */
-export function startWind(audio: BaseAudioContext, to: AudioNode, recording: AudioBuffer, from: number) {
+/** Plays music for ever, from its beginning. */
+function startMusic(audio: BaseAudioContext, to: AudioNode, recording: AudioBuffer, period: number) {
+  const source = audio.createBufferSource();
+  source.buffer = recording;
+  source.loop = true;
+  source.loopStart = LOOP_START;
+  source.loopEnd = LOOP_START + period;
+  const fade = gain(audio, 0);
+  fade.gain.setValueAtTime(0, audio.currentTime);
+  fade.gain.linearRampToValueAtTime(1, audio.currentTime + 1.5);
+  source.connect(fade).connect(to);
+  source.start();
+  return source;
+}
+
+/** Plays the wind for ever, starting at `from` seconds into it. */
+function startWind(audio: BaseAudioContext, to: AudioNode, recording: AudioBuffer, from: number) {
+  const period = RECORDINGS.goth.period;
   const source = audio.createBufferSource();
   source.buffer = recording;
   source.playbackRate.value = WIND_SPEED;
   source.loop = true;
   source.loopStart = LOOP_START;
-  source.loopEnd = LOOP_START + WIND_PERIOD;
+  source.loopEnd = LOOP_START + period;
   const fade = gain(audio, 0);
   fade.gain.setValueAtTime(0, audio.currentTime);
   fade.gain.linearRampToValueAtTime(1, audio.currentTime + 4);
@@ -52,7 +75,8 @@ export function startWind(audio: BaseAudioContext, to: AudioNode, recording: Aud
   const body = filter(audio, "lowshelf", 350);
   body.gain.value = 3;
   source.connect(filter(audio, "lowpass", 1300, 0.5)).connect(body).connect(fade).connect(to);
-  source.start(0, LOOP_START + (from % WIND_PERIOD));
+  source.start(0, LOOP_START + (from % period));
+  return source;
 }
 
 const ROOT = 116.5; // the drone, a low B flat
@@ -139,16 +163,20 @@ export function singPhrase(audio: BaseAudioContext, to: AudioNode, start: number
 
 // --------------------------------------------------------------- playing it
 
-/** On the menu the wind steps back, so the singing is in front. */
-export const VOLUME: Record<Scene, { wind: number; chant: number }> = {
-  menu: { wind: 0.72, chant: 1.35 },
-  workspace: { wind: 1.2, chant: 0 },
+/** Music steps back while people write code. Goth's menu has quieter wind, so the singing is in front. */
+const VOLUME: Record<ThemeId, Record<Scene, number>> = {
+  xp: { menu: 1.6, workspace: 0.95 },
+  kitty: { menu: 2.6, workspace: 1.7 },
+  goth: { menu: 0.72, workspace: 1.2 },
 };
+const CHANT_VOLUME = 1.35;
+const isChanting = () => scene === "menu" && currentTheme().id === "goth";
 
 interface Player {
   audio: AudioContext;
   master: GainNode;
-  wind: GainNode;
+  /** The recording now playing, or on its way. */
+  bed: { theme: ThemeId; volume: GainNode; source: AudioBufferSourceNode | null } | null;
   chant: GainNode;
   hall: AudioNode;
 }
@@ -166,21 +194,37 @@ function build(audio: AudioContext): Player {
   const master = gain(audio, 0);
   // The shared output multiplies by LOUDNESS, which suits clicks; this keeps its own level.
   master.connect(gain(audio, 1 / LOUDNESS)).connect(output(audio));
-  const wind = gain(audio, VOLUME[scene].wind);
-  wind.connect(master);
-  addWind(audio, wind);
   const chant = gain(audio, 0);
   chant.connect(master);
-  return { audio, master, wind, chant, hall: createHall(audio, chant) };
+  return { audio, master, bed: null, chant, hall: createHall(audio, chant) };
 }
 
-/** Fetched only once sound is really playing, so people who keep it off never download it. */
-function addWind(audio: AudioContext, to: AudioNode) {
-  loadWind(audio).then(
-    // Somewhere different each time, so a visit does not always open the same way.
-    (recording) => startWind(audio, to, recording, Math.random() * WIND_PERIOD),
-    () => void setTimeout(() => addWind(audio, to), RETRY_MS),
-  );
+/** Fades out the last theme's recording and brings in this one's. Fetched only once sound is really playing, so people who keep it off never download it. */
+function changeBed(player: Player, theme: ThemeId) {
+  const { audio, master, bed: old } = player;
+  if (old) {
+    old.volume.gain.setTargetAtTime(0, audio.currentTime, 0.4);
+    old.source?.stop(audio.currentTime + 3); // which also lets go of its memory
+  }
+  const bed: Player["bed"] = { theme, volume: gain(audio, VOLUME[theme][scene]), source: null };
+  bed.volume.connect(master);
+  player.bed = bed;
+  const start = () => {
+    if (player.bed !== bed) return; // the visitor has moved on
+    load(audio, theme).then(
+      (recording) => {
+        if (player.bed !== bed) return;
+        const { period } = RECORDINGS[theme];
+        bed.source =
+          theme === "goth"
+            ? // Somewhere different each time, so a visit does not always open the same way.
+              startWind(audio, bed.volume, recording, Math.random() * period)
+            : startMusic(audio, bed.volume, recording, period);
+      },
+      () => void setTimeout(start, RETRY_MS),
+    );
+  };
+  start();
 }
 
 function update() {
@@ -192,12 +236,15 @@ function update() {
       if (audio.state !== "running") return;
       player = build(audio);
     }
-    const { audio, master, wind, chant, hall } = player;
+    const { audio, master, chant, hall } = player;
     const now = audio.currentTime;
     master.gain.setTargetAtTime(wanted() ? 1 : 0, now, wanted() ? 0.9 : 0.2);
-    wind.gain.setTargetAtTime(VOLUME[scene].wind, now, 1);
-    chant.gain.setTargetAtTime(VOLUME[scene].chant, now, 0.7);
-    if (scene === "menu" && wanted() && nextPhrase < now + 2) {
+    const theme = currentTheme().id;
+    if (player.bed?.theme !== theme && wanted()) changeBed(player, theme);
+    const bed = player.bed;
+    bed?.volume.gain.setTargetAtTime(bed.theme === theme ? VOLUME[theme][scene] : 0, now, 1);
+    chant.gain.setTargetAtTime(isChanting() ? CHANT_VOLUME : 0, now, 0.7);
+    if (isChanting() && wanted() && nextPhrase < now + 2) {
       nextPhrase = Math.max(nextPhrase, now + 0.3);
       singPhrase(audio, hall, nextPhrase, phrases++);
       nextPhrase += PHRASE_SECONDS - 0.8; // the next breath starts as this one fades
@@ -207,7 +254,7 @@ function update() {
   }
 }
 
-/** Says which page is showing: menus have the chant, the editor only wind. */
+/** Says which page is showing: menus are livelier than the editor. */
 export function setScene(next: Scene) {
   scene = next;
   update();
@@ -229,6 +276,7 @@ export function startAmbience() {
     wake();
     update();
   });
+  onThemeChange(update);
   document.addEventListener("visibilitychange", update);
   setInterval(update, 1000);
   wake(); // works at once where the browser already trusts the site

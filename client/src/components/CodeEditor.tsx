@@ -4,6 +4,7 @@ import type { Problem } from "../../../shared/protocol.ts";
 import { EditorController } from "../collab/editorController.ts";
 import type { RoomSession } from "../collab/session.ts";
 import { editorOptions } from "../monacoSetup.ts";
+import { currentTheme } from "../themes.ts";
 
 export interface RevealTarget {
   fileId: string;
@@ -29,7 +30,7 @@ export function CodeEditor({ session, openIds, activeId, problems, reveal, onRun
   useEffect(() => void (callbacks.current = { onRun, onCursor }));
 
   useEffect(() => {
-    const instance = editor.create(host.current!, { ...editorOptions, ariaLabel: "Java source" });
+    const instance = editor.create(host.current!, { ...editorOptions, theme: currentTheme().id, ariaLabel: "Java source" });
     instance.onDidChangeCursorPosition((e) => callbacks.current.onCursor(e.position.lineNumber, e.position.column));
     const created = new EditorController(session, instance, () => callbacks.current.onRun());
     setController(created);

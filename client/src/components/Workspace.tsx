@@ -140,7 +140,7 @@ function Ide({ session, onLeave }: { session: RoomSession; onLeave(): void }) {
   return (
     <div className="ide" style={{ "--explorer": `${explorerWidth}px`, "--console": `${consoleHeight}px` } as CSSProperties}>
       <header className="toolbar">
-        <button className="brand" title="Leave this room" onClick={onLeave}><Logo /></button>
+        <Logo />
         <div className="run-controls">
           {running ? (
             <button className="stop" disabled={!online} onClick={() => session.control({ type: "stop" })}><StopIcon /> Stop</button>
@@ -164,6 +164,7 @@ function Ide({ session, onLeave }: { session: RoomSession; onLeave(): void }) {
         <People peers={peers} files={files} />
         <SoundToggle />
         <CopyLink />
+        <button title="Go to the start page" onClick={onLeave}>Leave</button>
       </header>
 
       <FileExplorer session={session} files={files} peers={peers} problems={room.problems} activeId={activeId} onOpen={openFile} />

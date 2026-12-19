@@ -1,4 +1,5 @@
-/* Black and bone, like the engraving behind everything. Colour is kept for things that mean something. */
+/* Goth: black and bone, like the engraving behind everything. Colour is kept for things that mean something.
+   The other themes below replace these values. */
 :root {
   --bg: #0a0a0acc;
   --panel: #121212d9;
@@ -14,13 +15,98 @@
   --bad: #ec8078;
   --info: #a8c0c4;
   --danger: #7a1f22;
+  --danger-hover: #982a2d;
+  --primary: #d8d2c4;
+  --primary-hover: #fffaf0;
+  --on-primary: #0c0c0c;
+  --placeholder: #96918a;
+  --row: #2a282699;
+  --row-active: #393633;
+  --confirm: #351517;
+  --shadow: #0009;
+  --page: #060606;
   --mono: "Departure Mono", "Cascadia Code", Consolas, "SF Mono", Menlo, monospace;
   --title: "Jacquard 24", "Departure Mono", serif;
   color-scheme: dark;
   font: 13px/1.5 var(--mono);
   font-synthesis: none; /* pixel fonts have one weight, and a faked bold smears them */
   color: var(--text);
-  background: #060606;
+  background: var(--page);
+}
+
+/* Windows XP: the sky, the hill, and the taskbar between them. */
+:root[data-theme="xp"] {
+  --bg: #f9fbffd9;
+  --panel: #e2edfde6;
+  --solid: #f4f8ff;
+  --raised: #ffffff;
+  --hover: #d3e5ff;
+  --line: #7f9db9;
+  --text: #0b2350;
+  --muted: #3f5477;
+  --accent: #245edb;
+  --sun: #825400;
+  --good: #1b701b;
+  --bad: #b3201a;
+  --info: #0b5fa8;
+  --danger: #c0301d;
+  --danger-hover: #d9402b;
+  --primary: #2a7f2a;
+  --primary-hover: #349634;
+  --on-primary: #ffffff;
+  --placeholder: #5d7090;
+  --row: #cfe2ff99;
+  --row-active: #b9d5fc;
+  --confirm: #ffdcd6;
+  --shadow: #0a2a6b59;
+  --page: #3f7ee8;
+  --title: "Libre Franklin", "Franklin Gothic Medium", sans-serif;
+  color-scheme: light;
+}
+:root[data-theme="xp"] :is(.toolbar, .status-bar) {
+  --bg: #1c4fc0;
+  --panel: linear-gradient(#3f86f3, #245edb 18%, #2159d2 82%, #1941a5);
+  --solid: #245edb;
+  --raised: #1c4fc0;
+  --hover: #163f9e;
+  --line: #123a94;
+  --text: #ffffff;
+  --muted: #e4edff;
+  --accent: #ffffff;
+  --sun: #ffe384;
+  --good: #c3f7a3;
+  --bad: #ffc9c0;
+  color: var(--text);
+}
+
+/* Hello Kitty: My Melody's pink and the purple of her outlines, dark enough to read. */
+:root[data-theme="kitty"] {
+  --bg: #fffafedb;
+  --panel: #ffe3f3e6;
+  --solid: #fff3fa;
+  --raised: #fffcfe;
+  --hover: #ffd0ea;
+  --line: #b98ad8;
+  --text: #46206b;
+  --muted: #74458f;
+  --accent: #8a4fc0;
+  --sun: #8a4b00;
+  --good: #1f6b4c;
+  --bad: #b3123a;
+  --info: #1a5f8f;
+  --danger: #c2255c;
+  --danger-hover: #d6336c;
+  --primary: #c72f80;
+  --primary-hover: #d84393;
+  --on-primary: #ffffff;
+  --placeholder: #7f5a9c;
+  --row: #ffd0ea99;
+  --row-active: #ebd0fa;
+  --confirm: #ffd0d6;
+  --shadow: #8a4fc059;
+  --page: #bdeffa;
+  --title: "Sniglet", "Arial Rounded MT Bold", sans-serif;
+  color-scheme: light;
 }
 
 /* The video's first frame; background.ts plays the rest over it. */
@@ -28,6 +114,8 @@ body::before {
   content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
   background: url("./assets/goth.webp") center / cover;
 }
+:root[data-theme="xp"] body::before { background-image: url("./assets/xp.webp"); }
+:root[data-theme="kitty"] body::before { background-image: url("./assets/kitty.webp"); }
 .background {
   position: fixed; inset: 0; z-index: -1; width: 100%; height: 100%; object-fit: cover; pointer-events: none;
   opacity: 0; transition: opacity 0.6s;
@@ -49,18 +137,18 @@ button {
 }
 button:hover:not(:disabled) { background: var(--hover); }
 button:disabled { opacity: 0.5; cursor: default; }
-button.primary { background: var(--accent); border-color: var(--accent); color: #0c0c0c; }
-button.primary:hover:not(:disabled) { background: #fffaf0; }
+button.primary { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
+button.primary:hover:not(:disabled) { background: var(--primary-hover); }
 button.icon { padding: 3px; border-color: transparent; background: none; color: var(--muted); }
 button.icon:hover { color: var(--text); background: var(--raised); }
 button.link { padding: 2px 4px; border: 0; background: none; color: var(--muted); }
 button.link:hover:not(:disabled) { color: var(--text); background: none; text-decoration: underline; }
 button.danger { background: var(--danger); border-color: var(--danger); color: #fff; }
-button.danger:hover { background: #982a2d; }
+button.danger:hover { background: var(--danger-hover); }
 input, select {
   min-width: 0; padding: 5px 8px; border: 1px solid var(--line); border-radius: 0; background: var(--bg);
 }
-input::placeholder { color: #96918a; }
+input::placeholder { color: var(--placeholder); }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: -1px; }
 .error { color: var(--bad); }
 .empty { color: var(--muted); padding: 10px 12px; }
@@ -68,10 +156,8 @@ input::placeholder { color: #96918a; }
 
 /* Start page */
 .landing { min-height: 100%; display: grid; place-items: center; padding: 24px; }
-.card { width: min(440px, 100%); display: grid; gap: 16px; padding: 28px; border: 2px solid var(--line); background: var(--bg); box-shadow: 8px 8px 0 #0009; font-size: 13px; }
+.card { width: min(440px, 100%); display: grid; gap: 16px; padding: 28px; border: 2px solid var(--line); background: var(--bg); box-shadow: 8px 8px 0 var(--shadow); font-size: 13px; }
 .card h1 { font: 72px/0.9 var(--title); }
-.logo { white-space: nowrap; }
-.logo-o { font-size: 1.45em; line-height: 0; }
 .card .lead { color: var(--muted); font-size: 14px; }
 .card button:not(.link) { padding: 9px 16px; }
 .card button.link { justify-self: start; padding: 0; }
@@ -103,6 +189,29 @@ input::placeholder { color: #96918a; }
 /* Beside the skull when there is room, not over it. */
 @media (min-width: 960px) { .landing { justify-items: start; padding-left: 4vw; } .card { width: min(400px, 33vw); } }
 
+/* The logo, which changes the theme */
+button.logo, .card .card-top button.logo { position: relative; display: inline-block; padding: 0; border: 0; background: none; }
+button.logo:hover:not(:disabled) { background: none; filter: brightness(1.12); }
+button.logo:active { translate: 1px 1px; }
+.logo-o { font-size: 1.45em; line-height: 0; }
+:root:is([data-theme="xp"], [data-theme="kitty"]) .logo { font-weight: 800; letter-spacing: -0.03em; }
+:root:is([data-theme="xp"], [data-theme="kitty"]) .logo-o { font-size: 1em; }
+/* These letters are wider than Goth's, and would run into the sound buttons on a phone. */
+@media (max-width: 480px) { :root:is([data-theme="xp"], [data-theme="kitty"]) .card h1 { font-size: 58px; } }
+
+/* Two glossy bubbles, one sky and one grass, and the orange of the old wordmark. */
+:root[data-theme="xp"] .logo { color: #14408f; }
+:root[data-theme="xp"] .logo-o span { color: transparent; background: linear-gradient(#7cc4ff 15%, #2f7fee 48%, #0d4fc4 52%, #3f9bff 90%) text; }
+:root[data-theme="xp"] .logo-o span + span { background-image: linear-gradient(#c5ee6a 15%, #6cc024 48%, #3f920c 52%, #8fdc3c 90%); }
+:root[data-theme="xp"] .logo-mark { color: #f0751d; font-style: italic; }
+:root[data-theme="xp"] .toolbar .logo { color: #fff; }
+:root[data-theme="xp"] .toolbar .logo-o span { background-image: linear-gradient(#fff 45%, #a9d6ff 55%); }
+:root[data-theme="xp"] .toolbar .logo-o span + span { background-image: linear-gradient(#f1ffd2 45%, #aeea5c 55%); }
+:root[data-theme="xp"] .toolbar .logo-mark { color: #ffb35c; }
+
+:root[data-theme="kitty"] .logo { color: #ff7cc4; -webkit-text-stroke: 0.1em #fff; paint-order: stroke fill; filter: drop-shadow(0 0.03em 0.02em #8148b8) drop-shadow(0 0 0.02em #8148b8); }
+.logo-bow { position: absolute; left: -0.16em; top: -0.16em; width: 0.6em; height: auto; rotate: -16deg; overflow: visible; }
+
 /* Workspace */
 .ide {
   height: 100%; display: grid; overflow: hidden;
@@ -116,7 +225,7 @@ input::placeholder { color: #96918a; }
     "status   status  status";
 }
 .toolbar { grid-area: toolbar; display: flex; align-items: center; gap: 12px; padding: 7px 12px; background: var(--panel); border-bottom: 1px solid var(--line); }
-.brand { padding: 4px 6px; border: 0; background: none; font: 30px/1 var(--title); }
+.toolbar .logo { margin: 4px 6px; font: 30px/1 var(--title); }
 .run-controls { display: flex; gap: 6px; min-width: 0; }
 .run-controls button { min-width: 78px; }
 .save.unsaved { border-color: var(--sun); color: var(--sun); }
@@ -139,8 +248,8 @@ input::placeholder { color: #96918a; }
 .explorer .empty { padding: 2px 14px 4px; font-size: 12px; }
 .explorer .new-package { margin: 12px 8px; padding: 4px; }
 .file { display: flex; align-items: center; padding-right: 6px; }
-.file:hover { background: #2a282699; }
-.file.active { background: #393633; }
+.file:hover { background: var(--row); }
+.file.active { background: var(--row-active); }
 .file-open { flex: 1; min-width: 0; justify-content: flex-start; border: 0; border-radius: 0; background: none !important; padding: 4px 6px 4px 14px; }
 .file-name { overflow: hidden; text-overflow: ellipsis; }
 .has-error .file-name { color: var(--bad); }
@@ -150,7 +259,7 @@ input::placeholder { color: #96918a; }
 .path-input form { display: flex; gap: 2px; }
 .path-input input { flex: 1; padding: 3px 6px; }
 .path-input .error { padding: 4px 2px; font-size: 12px; }
-.confirm { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px 12px; background: #351517; }
+.confirm { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px 12px; background: var(--confirm); }
 .confirm span { flex-basis: 100%; overflow-wrap: anywhere; }
 .confirm button { padding: 2px 10px; }
 
@@ -196,7 +305,7 @@ input::placeholder { color: #96918a; }
 .visitors th { color: var(--muted); font-size: 12px; }
 .visitors .email { user-select: all; overflow-wrap: anywhere; }
 .visitors button { padding: 3px 10px; margin-right: 6px; }
-.visitors .confirm-row { background: #351517; }
+.visitors .confirm-row { background: var(--confirm); }
 .visitors .confirm-row td:first-child { padding-left: 8px; }
 .visitors h3 { font: inherit; padding: 14px 0 2px; }
 .visitors li { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 4px 0; }
@@ -208,7 +317,7 @@ input::placeholder { color: #96918a; }
 .backups li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px 12px; }
 .backups li:hover { background: var(--panel); }
 .backups li.empty { color: var(--muted); padding: 12px; }
-.backups li.confirm-row { background: #351517; }
+.backups li.confirm-row { background: var(--confirm); }
 .backups li button { padding: 3px 10px; }
 .backup-name { flex: 1 1 200px; min-width: 0; overflow-wrap: anywhere; }
 .backup-name strong { display: block; font-weight: 600; }
@@ -217,7 +326,7 @@ input::placeholder { color: #96918a; }
 .status-bar { grid-area: status; display: flex; gap: 18px; padding: 3px 12px; font-size: 12px; color: var(--muted); background: var(--panel); border-top: 1px solid var(--line); }
 .status-bar .warning { color: var(--sun); }
 .position { margin-left: auto; font-variant-numeric: tabular-nums; }
-.toast { position: fixed; bottom: 40px; left: 50%; translate: -50% 0; max-width: 90vw; padding: 9px 16px; border: 1px solid var(--line); border-radius: 0; background: var(--raised); box-shadow: 4px 4px 0 #000a; z-index: 10; }
+.toast { position: fixed; bottom: 40px; left: 50%; translate: -50% 0; max-width: 90vw; padding: 9px 16px; border: 1px solid var(--line); border-radius: 0; background: var(--raised); box-shadow: 4px 4px 0 var(--shadow); z-index: 10; }
 
 /* Other people's cursors, positioned by EditorController */
 .peer-selection { background: color-mix(in srgb, var(--peer) 28%, transparent); }
