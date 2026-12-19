@@ -160,10 +160,10 @@ Admins can block an account from every room, which also disconnects it at once. 
 
 ### Themes
 
-Clicking the logo moves to the next theme: Windows XP (the one new visitors get), Hello Kitty, then Goth. The choice is kept in that browser only. `client/src/themes.ts` lists them; each has
+Clicking the logo moves to the next theme: Windows XP (the one new visitors get), Hello Kitty, Goth, then Country. The choice is kept in that browser only. `client/src/themes.ts` lists them; each has
 
 - colours, in `client/src/styles.css` (Goth's are the defaults) and, for code, in `client/src/monacoSetup.ts`
-- artwork in `client/src/assets`: a picture, and for Windows XP and Goth a looping video that starts on it, played by `client/src/background.ts`
+- artwork in `client/src/assets`: a looping video and its first frame, played by `client/src/background.ts`; for Hello Kitty an animated GIF and a still for people who ask for less motion
 - background sound, in `client/src/ambience.ts`
 - key sounds, in `client/src/sounds.ts`
 
@@ -171,7 +171,7 @@ Clicking the logo moves to the next theme: Windows XP (the one new visitors get)
 
 Background sound fades out in hidden tabs. Browsers allow sound only after a click or key press, and the recordings are downloaded only then. Goth adds throat singing, made from oscillators, on the menu pages. Its wind is played slower and filtered, which makes it deeper and calmer.
 
-All recordings are released under [CC0](https://creativecommons.org/publicdomain/zero/1.0/), then levelled and cut to repeat without a seam:
+All recordings are public domain or released under [CC0](https://creativecommons.org/publicdomain/zero/1.0/), then levelled and cut to repeat without a seam:
 
 | File | Made from |
 | --- | --- |
@@ -179,6 +179,8 @@ All recordings are released under [CC0](https://creativecommons.org/publicdomain
 | `bubbles.mp3` | [Single Water Bubbles](https://freesound.org/s/395556/) by Kinoton |
 | `kitty-music.mp3` | [Summer night piano solo](https://freesound.org/s/577844/), [Late Jazz Piano Pure](https://freesound.org/s/570349/) and [Love in the Bar](https://freesound.org/s/583527/) by szegvari, [Coffee Shop](https://freesound.org/s/403065/) by AwenAudio, [Quiet Cafe](https://freesound.org/s/437461/) by Anya_Media |
 | `fur.mp3` | [Petting Long, Coarse Fur](https://freesound.org/s/584865/) by Kawgrim |
+| `country-music.mp3` | [Shenandoah](https://commons.wikimedia.org/wiki/File:Shenandoah_-_United_States_Air_Force_Academy_Band.mp3) by the US Air Force Academy Band, [American Hoe Down Medley](https://commons.wikimedia.org/wiki/File:Turkey_in_the_Straw.ogg) by the US Air Force Strings, [Crickets and various insects](https://freesound.org/s/756303/) by Ailleurs |
+| `guns.mp3` | [44 black powder](https://freesound.org/s/34708/) by Jon285, [Old Time Rifle](https://freesound.org/s/438581/) by craigsmith, [Glock shot 3x](https://freesound.org/s/855652/) by serøutōnin, [Revolver Shots](https://freesound.org/s/541818/) by Nox_Sound, [.38 with ricochet](https://freesound.org/s/148833/) and [ricochet](https://freesound.org/s/148840/) by cedarstudios, [bullet ricochet](https://freesound.org/s/30932/) by aust_paul |
 | `wind.mp3` | [Wind in Cottonwood Trees Utah](https://freesound.org/s/579250/) by Danjocross |
 
 ### The sandbox

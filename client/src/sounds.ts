@@ -1,9 +1,10 @@
 /**
  * Small sounds for each key, and one when code is saved. Goth's are synthesized; Windows XP
- * has recorded bubbles and Hello Kitty a hand stroking fur.
+ * has recorded bubbles, Hello Kitty a hand stroking fur, and Country gunfire from old westerns.
  */
 import bubblesUrl from "./assets/bubbles.mp3";
 import furUrl from "./assets/fur.mp3";
+import gunsUrl from "./assets/guns.mp3";
 import { currentTheme, onThemeChange } from "./themes.ts";
 
 export type Sound = "key" | "space" | "enter" | "delete" | "save";
@@ -95,18 +96,19 @@ function tick(audio: BaseAudioContext, pitch: number, volume: number) {
 
 /** Each recording holds this many short sounds, one after another in slots of equal length. */
 const TAKES = 12;
-const SLOT_SECONDS = 0.25;
 interface Takes {
   url: string;
   volume: number;
+  slotSeconds: number;
   /** Playback speeds, so that each kind of key sounds a little different. */
   speed: Record<Exclude<Sound, "save">, number>;
   recording?: Promise<AudioBuffer | null>;
   ready?: AudioBuffer | null;
 }
 const RECORDED: Partial<Record<string, Takes>> = {
-  xp: { url: bubblesUrl, volume: 0.48, speed: { key: 1.15, space: 0.8, enter: 0.65, delete: 1.5 } },
-  kitty: { url: furUrl, volume: 0.38, speed: { key: 1, space: 0.8, enter: 0.65, delete: 1.2 } },
+  xp: { url: bubblesUrl, volume: 0.48, slotSeconds: 0.25, speed: { key: 1.15, space: 0.8, enter: 0.65, delete: 1.5 } },
+  kitty: { url: furUrl, volume: 0.38, slotSeconds: 0.25, speed: { key: 1, space: 0.8, enter: 0.65, delete: 1.2 } },
+  country: { url: gunsUrl, volume: 0.45, slotSeconds: 0.9, speed: { key: 1, space: 0.85, enter: 0.7, delete: 1.25 } },
 };
 
 /** Gets the theme's recording ready, so the first key press already has its sound. */
@@ -137,10 +139,10 @@ function playTake(audio: BaseAudioContext, takes: Takes, kind: Exclude<Sound, "s
   gain.gain.value = takes.volume * volume;
   source.connect(gain).connect(output(audio));
   // A slot opens with 30 ms of silence, which keeps its neighbours out; skip most of it.
-  source.start(audio.currentTime + delay, take * SLOT_SECONDS + 0.02, SLOT_SECONDS - 0.02);
+  source.start(audio.currentTime + delay, take * takes.slotSeconds + 0.02, takes.slotSeconds - 0.02);
 }
 
-/** A soft bell, for the saves of the two lighter themes. */
+/** A soft bell, for the saves of Windows XP and Hello Kitty. */
 function bell(audio: BaseAudioContext, pitch: number, delay: number) {
   tone(audio, pitch, pitch * 0.999, 0.9, 0.16, delay);
   tone(audio, pitch * 3, pitch * 2.99, 0.3, 0.03, delay);
@@ -150,6 +152,10 @@ export function render(audio: BaseAudioContext, sound: Sound) {
   const takes = RECORDED[currentTheme().id];
   if (takes) {
     if (sound !== "save") return playTake(audio, takes, sound);
+    if (currentTheme().id === "country") {
+      for (let i = 0; i < 3; i++) playTake(audio, takes, i < 2 ? "key" : "enter", i * 0.17);
+      return;
+    }
     const bubbly = currentTheme().id === "xp";
     for (let i = 0; i < (bubbly ? 4 : 1); i++) playTake(audio, takes, bubbly ? "delete" : "enter", i * 0.07, 0.7);
     // Windows XP gets a rising open chord, Hello Kitty two notes like a music box.

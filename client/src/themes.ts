@@ -1,8 +1,9 @@
 /** The looks a visitor can switch between by clicking the logo. Each brings its own colours, artwork and sounds. */
 export const THEMES = [
   { id: "xp", name: "Windows XP", icon: ["2f6fe4", "ffffff"] },
-  { id: "kitty", name: "Hello Kitty", icon: ["ff7cc4", "ffffff"] },
+  { id: "kitty", name: "Hello Kitty", icon: ["f06a9b", "ffffff"] },
   { id: "goth", name: "Goth", icon: ["0a0a0a", "e6e2d8"] },
+  { id: "country", name: "Country", icon: ["252d30", "eda65f"] },
 ] as const;
 
 export type Theme = (typeof THEMES)[number];

@@ -5,7 +5,7 @@ export const useTheme = () => useSyncExternalStore(onThemeChange, currentTheme);
 
 const Bow = () => (
   <svg className="logo-bow" viewBox="0 0 48 34" aria-hidden="true">
-    <g fill="#a6e9fb" stroke="#8148b8" strokeWidth="2.5" strokeLinejoin="round">
+    <g fill="#e8386d" stroke="#8a1f45" strokeWidth="2.5" strokeLinejoin="round">
       <path d="M22 17C15 5 6 1 3 5c-3 5-2 19 0 24 3 4 12 0 19-12Z" />
       <path d="M26 17C33 5 42 1 45 5c3 5 2 19 0 24-3 4-12 0-19-12Z" />
       <circle cx="24" cy="17" r="6.5" />

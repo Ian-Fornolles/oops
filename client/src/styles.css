@@ -79,43 +79,77 @@
   color: var(--text);
 }
 
-/* Hello Kitty: My Melody's pink and the purple of her outlines, dark enough to read. */
+/* Hello Kitty: the pinks of the paws and cats, with writing dark enough to read on them. */
 :root[data-theme="kitty"] {
-  --bg: #fffafedb;
-  --panel: #ffe3f3e6;
-  --solid: #fff3fa;
-  --raised: #fffcfe;
-  --hover: #ffd0ea;
-  --line: #b98ad8;
-  --text: #46206b;
-  --muted: #74458f;
-  --accent: #8a4fc0;
+  --bg: #fffafcd9;
+  --panel: #fde0eae6;
+  --solid: #fff2f6;
+  --raised: #fffcfd;
+  --hover: #fbcfde;
+  --line: #e79ab8;
+  --text: #5c1a38;
+  --muted: #8a3d60;
+  --accent: #d6336c;
   --sun: #8a4b00;
-  --good: #1f6b4c;
+  --good: #2f6b3f;
   --bad: #b3123a;
-  --info: #1a5f8f;
+  --info: #5a4aa8;
   --danger: #c2255c;
   --danger-hover: #d6336c;
-  --primary: #c72f80;
-  --primary-hover: #d84393;
+  --primary: #cf2e68;
+  --primary-hover: #dd4a80;
   --on-primary: #ffffff;
-  --placeholder: #7f5a9c;
-  --row: #ffd0ea99;
-  --row-active: #ebd0fa;
+  --placeholder: #99597a;
+  --row: #fbcfde99;
+  --row-active: #f9c3d6;
   --confirm: #ffd0d6;
-  --shadow: #8a4fc059;
-  --page: #bdeffa;
+  --shadow: #d9708f59;
+  --page: #ffebf0;
   --title: "Sniglet", "Arial Rounded MT Bold", sans-serif;
   color-scheme: light;
 }
 
-/* The video's first frame; background.ts plays the rest over it. */
+/* Country: the desert at dusk, and gold lettering like a 1990s trail game. */
+:root[data-theme="country"] {
+  --bg: #1e2527d9;
+  --panel: #2a3130e6;
+  --solid: #252d30;
+  --raised: #3a3f37;
+  --hover: #4d5242;
+  --line: #9a7a5f;
+  --text: #f7e6ca;
+  --muted: #cdb597;
+  --accent: #eda65f;
+  --sun: #f4c76b;
+  --good: #b9d08f;
+  --bad: #f5978a;
+  --info: #a9c4dc;
+  --danger: #9c3524;
+  --danger-hover: #b8452f;
+  --primary: linear-gradient(#f9dc94, #e9b04c 55%, #cf8a2c);
+  --primary-hover: linear-gradient(#ffeab5, #f3c162 55%, #dc9a3c);
+  --on-primary: #2b1a08;
+  --placeholder: #b39c80;
+  --row: #4d524299;
+  --row-active: #5c5540;
+  --confirm: #4d211a;
+  --shadow: #1a0f0899;
+  --page: #252d30;
+  --title: "Rye", "Rockwell", serif;
+}
+
+/* For all but Hello Kitty, the video's first frame; background.ts plays the rest over it. */
 body::before {
   content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
   background: url("./assets/goth.webp") center / cover;
 }
 :root[data-theme="xp"] body::before { background-image: url("./assets/xp.webp"); }
-:root[data-theme="kitty"] body::before { background-image: url("./assets/kitty.webp"); }
+:root:is([data-theme="kitty"], [data-theme="country"]) body::before, :root[data-theme="country"] .background { image-rendering: pixelated; }
+:root[data-theme="kitty"] body::before { background-image: url("./assets/kitty.gif"); }
+:root[data-theme="country"] body::before { background-image: url("./assets/country.webp"); }
+@media (prefers-reduced-motion: reduce) {
+  :root[data-theme="kitty"] body::before { background-image: url("./assets/kitty.webp"); }
+}
 .background {
   position: fixed; inset: 0; z-index: -1; width: 100%; height: 100%; object-fit: cover; pointer-events: none;
   opacity: 0; transition: opacity 0.6s;
@@ -137,7 +171,7 @@ button {
 }
 button:hover:not(:disabled) { background: var(--hover); }
 button:disabled { opacity: 0.5; cursor: default; }
-button.primary { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
+button.primary { background: var(--primary); border-color: var(--line); color: var(--on-primary); }
 button.primary:hover:not(:disabled) { background: var(--primary-hover); }
 button.icon { padding: 3px; border-color: transparent; background: none; color: var(--muted); }
 button.icon:hover { color: var(--text); background: var(--raised); }
@@ -190,14 +224,14 @@ input::placeholder { color: var(--placeholder); }
 @media (min-width: 960px) { .landing { justify-items: start; padding-left: 4vw; } .card { width: min(400px, 33vw); } }
 
 /* The logo, which changes the theme */
-button.logo, .card .card-top button.logo { position: relative; display: inline-block; padding: 0; border: 0; background: none; }
-button.logo:hover:not(:disabled) { background: none; filter: brightness(1.12); }
+button.logo, .card .card-top button.logo { position: relative; display: inline-block; padding: 0; border: 0; background-color: transparent; }
+button.logo:hover:not(:disabled) { background-color: transparent; filter: brightness(1.12); }
 button.logo:active { translate: 1px 1px; }
 .logo-o { font-size: 1.45em; line-height: 0; }
 :root:is([data-theme="xp"], [data-theme="kitty"]) .logo { font-weight: 800; letter-spacing: -0.03em; }
-:root:is([data-theme="xp"], [data-theme="kitty"]) .logo-o { font-size: 1em; }
+:root:not([data-theme="goth"]) .logo-o { font-size: 1em; }
 /* These letters are wider than Goth's, and would run into the sound buttons on a phone. */
-@media (max-width: 480px) { :root:is([data-theme="xp"], [data-theme="kitty"]) .card h1 { font-size: 58px; } }
+@media (max-width: 480px) { :root:not([data-theme="goth"]) .card h1 { font-size: 58px; } }
 
 /* Two glossy bubbles, one sky and one grass, and the orange of the old wordmark. */
 :root[data-theme="xp"] .logo { color: #14408f; }
@@ -209,8 +243,11 @@ button.logo:active { translate: 1px 1px; }
 :root[data-theme="xp"] .toolbar .logo-o span + span { background-image: linear-gradient(#f1ffd2 45%, #aeea5c 55%); }
 :root[data-theme="xp"] .toolbar .logo-mark { color: #ffb35c; }
 
-:root[data-theme="kitty"] .logo { color: #ff7cc4; -webkit-text-stroke: 0.1em #fff; paint-order: stroke fill; filter: drop-shadow(0 0.03em 0.02em #8148b8) drop-shadow(0 0 0.02em #8148b8); }
+:root[data-theme="kitty"] .logo { color: #ff6fa5; -webkit-text-stroke: 0.1em #fff; paint-order: stroke fill; filter: drop-shadow(0 0.03em 0.02em #c2255c) drop-shadow(0 0 0.02em #c2255c); }
 .logo-bow { position: absolute; left: -0.16em; top: -0.16em; width: 0.6em; height: auto; rotate: -16deg; overflow: visible; }
+
+:root[data-theme="country"] button.logo:is(*, :hover) { filter: drop-shadow(0 0 0.5px #1a0f08) drop-shadow(0.03em 0.04em 0 #1a0f08); }
+:root[data-theme="country"] .logo { color: transparent; background-image: linear-gradient(#b5561c 12%, #f2a33c 34%, #fff0b0 50%, #f0b040 58%, #a8521a 88%); background-clip: text; }
 
 /* Workspace */
 .ide {

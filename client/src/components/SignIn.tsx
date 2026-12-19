@@ -32,7 +32,7 @@ function loadGoogle(): Promise<GoogleId> {
 }
 
 /** Google offers only a few looks for its button. */
-const BUTTONS: Record<ThemeId, string> = { xp: "filled_blue", kitty: "outline", goth: "filled_black" };
+const BUTTONS: Record<ThemeId, string> = { xp: "filled_blue", kitty: "outline", goth: "filled_black", country: "filled_black" };
 
 /** Shown before everything else when the site asks visitors to sign in. */
 export function SignIn({ clientId, onSignedIn }: { clientId: string; onSignedIn(account: Account): void }) {

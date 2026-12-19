@@ -1,8 +1,10 @@
 /**
  * The site's background sound, one per theme. Windows XP has bright early-2000s synths over a
- * summer meadow, Hello Kitty jazz piano in a café, and Goth wind in cottonwood trees, with
- * throat singing over it on the menu pages, made in the browser from oscillators.
+ * summer meadow, Hello Kitty jazz piano in a café, Country folk songs of the Oregon Trail over
+ * prairie crickets, and Goth wind in cottonwood trees, with throat singing over it on the menu
+ * pages, made in the browser from oscillators.
  */
+import countryUrl from "./assets/country-music.mp3";
 import kittyUrl from "./assets/kitty-music.mp3";
 import windUrl from "./assets/wind.mp3";
 import xpUrl from "./assets/xp-music.mp3";
@@ -33,6 +35,7 @@ const RECORDINGS: Record<ThemeId, { url: string; period: number }> = {
   xp: { url: xpUrl, period: 102.748 },
   kitty: { url: kittyUrl, period: 158 },
   goth: { url: windUrl, period: 104 },
+  country: { url: countryUrl, period: 172 },
 };
 const LOOP_START = 0.5;
 /** Played slower than recorded: the wind gets deeper, and its gusts longer and calmer. */
@@ -168,6 +171,7 @@ const VOLUME: Record<ThemeId, Record<Scene, number>> = {
   xp: { menu: 1.6, workspace: 0.95 },
   kitty: { menu: 2.6, workspace: 1.7 },
   goth: { menu: 0.72, workspace: 1.2 },
+  country: { menu: 2.5, workspace: 1.5 },
 };
 const CHANT_VOLUME = 1.35;
 const isChanting = () => scene === "menu" && currentTheme().id === "goth";
