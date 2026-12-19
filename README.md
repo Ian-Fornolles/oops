@@ -162,7 +162,7 @@ Admins can block an account from every room, which also disconnects it at once. 
 
 `client/src/ambience.ts` loops a recording of wind in trees and, on the menu pages, adds throat singing made from oscillators. It fades out in hidden tabs. Browsers allow sound only after a click or key press, and the recording is downloaded only then.
 
-The recording, `client/src/assets/wind.mp3`, is cut from [Wind in Cottonwood Trees Utah](https://freesound.org/s/579250/) by Danjocross, released under [CC0](https://creativecommons.org/publicdomain/zero/1.0/). Two takes were levelled and blended so that it repeats without a seam.
+The recording, `client/src/assets/wind.mp3`, is cut from [Wind in Cottonwood Trees Utah](https://freesound.org/s/579250/) by Danjocross, released under [CC0](https://creativecommons.org/publicdomain/zero/1.0/). Two takes were levelled, blended so that they repeat without a seam, and their gusts evened out. The page plays it slower and filtered, which makes it deeper and calmer.
 
 ### The sandbox
 

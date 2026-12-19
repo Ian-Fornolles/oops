@@ -28,6 +28,8 @@ function gain(audio: BaseAudioContext, value: number) {
 // turn inside it, away from the silence that MP3 adds at both ends.
 const WIND_PERIOD = 104;
 const LOOP_START = 0.5;
+/** Played slower than recorded: the wind gets deeper, and its gusts longer and calmer. */
+const WIND_SPEED = 0.7;
 
 export async function loadWind(audio: BaseAudioContext): Promise<AudioBuffer> {
   const response = await fetch(windUrl);
@@ -39,13 +41,17 @@ export async function loadWind(audio: BaseAudioContext): Promise<AudioBuffer> {
 export function startWind(audio: BaseAudioContext, to: AudioNode, recording: AudioBuffer, from: number) {
   const source = audio.createBufferSource();
   source.buffer = recording;
+  source.playbackRate.value = WIND_SPEED;
   source.loop = true;
   source.loopStart = LOOP_START;
   source.loopEnd = LOOP_START + WIND_PERIOD;
   const fade = gain(audio, 0);
   fade.gain.setValueAtTime(0, audio.currentTime);
-  fade.gain.linearRampToValueAtTime(1, audio.currentTime + 3);
-  source.connect(fade).connect(to);
+  fade.gain.linearRampToValueAtTime(1, audio.currentTime + 4);
+  // Takes the edge off the leaves and fills out the low end. Much deeper than this, and laptop speakers lose it.
+  const body = filter(audio, "lowshelf", 350);
+  body.gain.value = 3;
+  source.connect(filter(audio, "lowpass", 1300, 0.5)).connect(body).connect(fade).connect(to);
   source.start(0, LOOP_START + (from % WIND_PERIOD));
 }
 
@@ -135,8 +141,8 @@ export function singPhrase(audio: BaseAudioContext, to: AudioNode, start: number
 
 /** On the menu the wind steps back, so the singing is in front. */
 export const VOLUME: Record<Scene, { wind: number; chant: number }> = {
-  menu: { wind: 0.6, chant: 1.35 },
-  workspace: { wind: 1, chant: 0 },
+  menu: { wind: 0.72, chant: 1.35 },
+  workspace: { wind: 1.2, chant: 0 },
 };
 
 interface Player {
