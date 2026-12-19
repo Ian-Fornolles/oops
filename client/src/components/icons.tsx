@@ -20,3 +20,6 @@ export const WindOnIcon = icon(<path d="M2 6h8V3H8M2 9h11v3h-2M2 12h5" />);
 export const WindOffIcon = icon(<path d="M2 6h5M2 9h4M2 12h3M9 6l5 5M14 6l-5 5" />);
 export const SparkleIcon = icon(<path d="M7 2v10M2 7h10M13 11v4M11 13h4" />);
 export const SparkleOffIcon = icon(<path d="M7 2v10M2 7h10" opacity="0.5" />);
+export const FilesIcon = icon(<path d="M2 4h4l1.500 2H14v7H2V4Z" />);
+export const UpIcon = icon(<path d="m4 10 4-4 4 4" />);
+export const DownIcon = icon(<path d="m4 6 4 4 4-4" />);

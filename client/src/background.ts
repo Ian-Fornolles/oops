@@ -4,7 +4,7 @@ import vaporwaveVideo from "./assets/vaporwave.mp4";
 import xpVideo from "./assets/xp.mp4";
 import { currentTheme, isHiddenTheme, onThemeChange, type ThemeId } from "./themes.ts";
 
-/** Hello Kitty is an animated picture, which needs only the CSS. */
+/** Hello Kitty is an animated picture, which needs only the CSS. Matrix is drawn by rain.ts. */
 const VIDEOS: Partial<Record<ThemeId, string>> = { xp: xpVideo, goth: gothVideo, country: countryVideo, vaporwave: vaporwaveVideo };
 
 /**

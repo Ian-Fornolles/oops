@@ -7,9 +7,11 @@ import { packageOfPath, RoomSession } from "../collab/session.ts";
 import { CodeEditor, type RevealTarget } from "./CodeEditor.tsx";
 import { ConsolePanel } from "./ConsolePanel.tsx";
 import { FileExplorer } from "./FileExplorer.tsx";
-import { CloseIcon, PlayIcon, SaveIcon, StopIcon } from "./icons.tsx";
+import { CloseIcon, FilesIcon, PlayIcon, SaveIcon, StopIcon } from "./icons.tsx";
 import { useResize } from "./useResize.ts";
 import { Logo } from "./Logo.tsx";
+import { SettingsMenu } from "./SettingsMenu.tsx";
+import { usePhone } from "./usePhone.ts";
 import { SoundToggle } from "./SoundToggle.tsx";
 import { rememberRoom } from "../recentRooms.ts";
 import { play } from "../sounds.ts";
@@ -37,10 +39,16 @@ function Ide({ session, onLeave }: { session: RoomSession; onLeave(): void }) {
   const [cursor, setCursor] = useState({ line: 1, column: 1 });
   const online = room.connection === "online";
 
+  // On phones the code has the screen, and the rest opens over it.
+  const isPhone = usePhone();
+  const [showFiles, setShowFiles] = useState(false);
+  const [showConsole, setShowConsole] = useState(false);
+
   const openFile = useCallback((id: string) => {
     setOpenIds((ids) => (ids.includes(id) ? ids : [...ids, id]));
     setActiveId(id);
     setPinnedMain(null); // back to running whatever is in front
+    setShowFiles(false);
   }, []);
   const closeTab = useCallback(
     (id: string) => {
@@ -71,7 +79,9 @@ function Ide({ session, onLeave }: { session: RoomSession; onLeave(): void }) {
   const target = candidates.find((name) => name && runnable.includes(name)) ?? null;
   const running = room.run.phase !== "idle";
   const run = () => {
-    if (target && online && !running) session.control({ type: "run", mainClass: target });
+    if (!target || !online || running) return;
+    session.control({ type: "run", mainClass: target });
+    setShowConsole(true);
   };
   const saves = useSaves(session, room.synced);
   const save = () => {
@@ -95,6 +105,7 @@ function Ide({ session, onLeave }: { session: RoomSession; onLeave(): void }) {
         event.preventDefault(); // the browser would save the web page
         if (!event.repeat) latest.current.save();
       }
+      if (event.key === "Escape") setShowFiles(false);
       if (event.ctrlKey && event.key === "F11") {
         event.preventDefault();
         latest.current.run();
@@ -137,38 +148,72 @@ function Ide({ session, onLeave }: { session: RoomSession; onLeave(): void }) {
     );
   }
 
-  return (
-    <div className="ide" style={{ "--explorer": `${explorerWidth}px`, "--console": `${consoleHeight}px` } as CSSProperties}>
-      <header className="toolbar">
-        <Logo />
-        <div className="run-controls">
-          {running ? (
-            <button className="stop" disabled={!online} onClick={() => session.control({ type: "stop" })}><StopIcon /> Stop</button>
-          ) : (
-            <button className="run" disabled={!target || !online} title={target ? "Run (Ctrl+Enter)" : "Add a main method to run"} onClick={run}>
-              <PlayIcon /> Run
-            </button>
-          )}
-          <select aria-label="Class to run" disabled={running || !runnable.length} value={target ?? ""} onChange={(e) => setPinnedMain(e.target.value)}>
-            {!runnable.length && <option value="">No main method</option>}
-            {runnable.map((name) => <option key={name}>{name}</option>)}
-          </select>
-        </div>
-        <button
-          className={saves.unsaved ? "save unsaved" : "save"}
-          title="Save a copy of every file you can go back to (Ctrl+S). Find them under Backups."
-          onClick={save}
-        >
-          <SaveIcon /> {saves.unsaved || saves.at === null ? "Save" : "Saved"}
-        </button>
-        <People peers={peers} files={files} />
-        <CopyLink />
-        <button title="Go to the start page" onClick={onLeave}>Leave</button>
-        <SoundToggle />
-      </header>
+  const runButton = running ? (
+    <button className="stop" disabled={!online} onClick={() => session.control({ type: "stop" })}><StopIcon /> Stop</button>
+  ) : (
+    <button className="run" disabled={!target || !online} title={target ? "Run (Ctrl+Enter)" : "Add a main method to run"} onClick={run}>
+      <PlayIcon /> Run
+    </button>
+  );
+  const classToRun = (
+    <select aria-label="Class to run" disabled={running || !runnable.length} value={target ?? ""} onChange={(e) => setPinnedMain(e.target.value)}>
+      {!runnable.length && <option value="">No main method</option>}
+      {runnable.map((name) => <option key={name}>{name}</option>)}
+    </select>
+  );
+  const saveButton = (
+    <button
+      className={saves.unsaved ? "save unsaved" : "save"}
+      title="Save a copy of every file you can go back to (Ctrl+S). Find them under Backups."
+      onClick={save}
+    >
+      <SaveIcon /> {saves.unsaved || saves.at === null ? "Save" : "Saved"}
+    </button>
+  );
+  const leaveButton = <button title="Go to the start page" onClick={onLeave}>Leave</button>;
+  const lastSave = saves.at === null ? "No saves yet" : `Last save ${savedAt(saves.at)}`;
+  const explorer = <FileExplorer session={session} files={files} peers={peers} problems={room.problems} activeId={activeId} onOpen={openFile} />;
 
-      <FileExplorer session={session} files={files} peers={peers} problems={room.problems} activeId={activeId} onOpen={openFile} />
-      <div className="resize-x" aria-label="Resize file list" {...explorerHandle} />
+  return (
+    <div className={isPhone ? "ide phone" : "ide"} style={{ "--explorer": `${explorerWidth}px`, "--console": `${consoleHeight}px` } as CSSProperties}>
+      {isPhone ? (
+        <header className="toolbar">
+          <button className="files-button" aria-label="Files" aria-expanded={showFiles} onClick={() => setShowFiles(!showFiles)}><FilesIcon /></button>
+          <Logo />
+          <People peers={peers} files={files} />
+          {runButton}
+          <SettingsMenu>
+            <div className="settings-actions">
+              {saveButton}
+              <CopyLink />
+              {leaveButton}
+            </div>
+            <label className="field">Class to run{classToRun}</label>
+            <SoundToggle />
+            <p>{lastSave}</p>
+            {room.runner && !room.runner.isolated && <p className="warning">Runs are not sandboxed: only share this room with people you trust.</p>}
+          </SettingsMenu>
+        </header>
+      ) : (
+        <header className="toolbar">
+          <Logo />
+          <div className="run-controls">{runButton}{classToRun}</div>
+          {saveButton}
+          <People peers={peers} files={files} />
+          <CopyLink />
+          {leaveButton}
+          <SoundToggle />
+        </header>
+      )}
+
+      {!isPhone && explorer}
+      {!isPhone && <div className="resize-x" aria-label="Resize file list" {...explorerHandle} />}
+      {isPhone && showFiles && (
+        <>
+          <div className="scrim" onClick={() => setShowFiles(false)} />
+          {explorer}
+        </>
+      )}
 
       <main className="center">
         <Tabs files={files} peers={peers} openIds={openIds} activeId={activeId} onOpen={openFile} onClose={closeTab} />
@@ -184,10 +229,12 @@ function Ide({ session, onLeave }: { session: RoomSession; onLeave(): void }) {
         {activeId === null && <p className="empty editor-empty">Open a file from the list to edit it.</p>}
       </main>
 
-      <div className="resize-y" aria-label="Resize console" {...consoleHandle} />
-      <ConsolePanel session={session} onOpenProblem={openProblem} />
+      {!isPhone && <div className="resize-y" aria-label="Resize console" {...consoleHandle} />}
+      <ConsolePanel session={session} onOpenProblem={openProblem} fold={isPhone ? { isOpen: showConsole, set: setShowConsole } : undefined} />
 
-      <footer className="status-bar">
+      {/* Phones hear about the connection only when it is lost. The rest is in their settings. */}
+      {isPhone && !online && <footer className="status-bar"><span className="warning">Offline. Your edits will sync later.</span></footer>}
+      {!isPhone && <footer className="status-bar">
         <span className={online ? "" : "warning"}>{online ? "Connected" : "Offline. Your edits will sync when the connection is back."}</span>
         {room.runner && !room.runner.isolated && (
           <span className="warning" title="Programs run directly on the server's machine. Only share this room with people you trust.">
@@ -195,10 +242,10 @@ function Ide({ session, onLeave }: { session: RoomSession; onLeave(): void }) {
           </span>
         )}
         <span title="Typing is always shared and kept as you go. A save is a copy you can go back to. One is also made every 5 minutes while people edit.">
-          {saves.at === null ? "No saves yet" : `Last save ${savedAt(saves.at)}`}
+          {lastSave}
         </span>
         {activeId && <span className="position">Ln {cursor.line}, Col {cursor.column}</span>}
-      </footer>
+      </footer>}
       {room.notice && <Toast key={room.notice} message={room.notice} onDone={() => session.notify(null)} />}
     </div>
   );

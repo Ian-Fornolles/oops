@@ -89,6 +89,18 @@ function Bust() {
   );
 }
 
+/** Follow it. */
+function Rabbit() {
+  return (
+    <div className="rabbit">
+      <svg viewBox="0 0 64 56">
+        <path d="M44 20c-2-8-3-18 1-19 4 0 4 9 4 15 2-6 5-13 8-12 4 2-1 12-4 17 5 3 8 7 8 11 0 4-4 6-9 6-1 4-3 7-5 9l5 2c2 1 1 4-1 4H41c-2 0-2-2-1-3l1-3c-5 1-10 1-14 0l3 3c1 2 0 3-2 3H14c-3 0-3-3-1-4l3-1c-4-3-6-7-6-11-4 1-8-1-8-5s4-6 8-4c4-9 12-13 21-12 5 0 9 2 13 4Z" />
+        <circle cx="52" cy="28" r="1.800" />
+      </svg>
+    </div>
+  );
+}
+
 // ------------------------------------------------- Windows XP's helper
 
 const TALK = {
@@ -188,6 +200,7 @@ const EGGS: Record<ThemeId, Egg> = {
   goth: { Show: Bats, seconds: 12, pause: [90, 210] },
   country: { Show: Tumbleweed, seconds: 13, pause: [75, 180] },
   vaporwave: { Show: Bust, seconds: 22, pause: [100, 220] },
+  matrix: { Show: Rabbit, seconds: 10.5, pause: [90, 210] },
 };
 const FIRST_PAUSE: [number, number] = [20, 50];
 

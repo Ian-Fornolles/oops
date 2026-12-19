@@ -3,6 +3,7 @@ import type { ConsoleEntry, Problem, RunOutcome, RunStatus } from "../../../shar
 import { useBackups, useRoomState } from "../collab/hooks.ts";
 import type { RoomSession } from "../collab/session.ts";
 import { BackupsPanel } from "./BackupsPanel.tsx";
+import { DownIcon, UpIcon } from "./icons.tsx";
 import { VisitorsPanel } from "./VisitorsPanel.tsx";
 
 const OUTCOMES: Record<RunOutcome["kind"], { label: string; tone: "good" | "bad" | "muted" }> = {
@@ -30,19 +31,31 @@ function describe(run: RunStatus): { label: string; tone: string } {
   return { label: `${label} (${details})`, tone };
 }
 
-export function ConsolePanel({ session, onOpenProblem }: { session: RoomSession; onOpenProblem(problem: Problem): void }) {
+interface Props {
+  session: RoomSession;
+  onOpenProblem(problem: Problem): void;
+  /** On phones, the panel folds away to just its tabs. */
+  fold?: { isOpen: boolean; set(isOpen: boolean): void };
+}
+
+export function ConsolePanel({ session, onOpenProblem, fold }: Props) {
   const { console: entries, problems, run, connection, visitors } = useRoomState(session);
-  const [tab, setTab] = useState<"console" | "problems" | "backups" | "visitors">("console");
+  const [tab, showTab] = useState<"console" | "problems" | "backups" | "visitors">("console");
+  const setTab = (next: typeof tab) => {
+    if (fold) fold.set(!fold.isOpen || next !== tab);
+    showTab(next);
+  };
+  const isOpen = fold?.isOpen ?? true;
   const backups = useBackups(session);
   const status = describe(run);
 
   // A new run is about its output.
   useEffect(() => {
-    if (run.phase === "compiling") setTab("console");
+    if (run.phase === "compiling") showTab("console");
   }, [run.phase]);
 
   return (
-    <section className="console" aria-label="Output">
+    <section className={isOpen ? "console" : "console folded"} aria-label="Output">
       <header>
         <div role="tablist">
           <button role="tab" aria-selected={tab === "console"} onClick={() => setTab("console")}>Console</button>
@@ -60,11 +73,16 @@ export function ConsolePanel({ session, onOpenProblem }: { session: RoomSession;
         </div>
         <span className={`run-status ${status.tone}`} role="status">{status.label}</span>
         <button className="link" disabled={!entries.length} onClick={() => session.control({ type: "clear" })}>Clear for everyone</button>
+        {fold && (
+          <button className="icon fold" aria-label={isOpen ? "Hide the console" : "Show the console"} aria-expanded={isOpen} onClick={() => fold.set(!isOpen)}>
+            {isOpen ? <DownIcon /> : <UpIcon />}
+          </button>
+        )}
       </header>
-      {tab === "console" && <Output entries={entries} />}
-      {tab === "problems" && <Problems problems={problems} onOpen={onOpenProblem} />}
-      {tab === "backups" && <BackupsPanel session={session} />}
-      {tab === "visitors" && visitors && <VisitorsPanel session={session} visitors={visitors.list} blocked={visitors.blocked} />}
+      {isOpen && tab === "console" && <Output entries={entries} />}
+      {isOpen && tab === "problems" && <Problems problems={problems} onOpen={onOpenProblem} />}
+      {isOpen && tab === "backups" && <BackupsPanel session={session} />}
+      {isOpen && tab === "visitors" && visitors && <VisitorsPanel session={session} visitors={visitors.list} blocked={visitors.blocked} />}
       {run.phase === "running" && <InputLine session={session} disabled={connection !== "online"} />}
     </section>
   );

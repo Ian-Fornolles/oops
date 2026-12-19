@@ -167,7 +167,37 @@
   --title: "Righteous", "Arial Rounded MT Bold", sans-serif;
 }
 
-/* For all but Hello Kitty, the video's first frame; background.ts plays the rest over it. */
+/* Matrix: phosphor green on black, lettered in the font of the rain behind it. */
+:root[data-theme="matrix"] {
+  --bg: #010a04d9;
+  --panel: #031208e6;
+  --solid: #04140a;
+  --raised: #072412;
+  --hover: #0d3d1f;
+  --line: #1f8a45;
+  --text: #8fffb2;
+  --muted: #56c27b;
+  --accent: #3dff7c;
+  --sun: #d9f27a;
+  --good: #3dff7c;
+  --bad: #ff8a80;
+  --info: #5cf2c8;
+  --danger: #a3242c;
+  --danger-hover: #c0343d;
+  --primary: #3dff7c;
+  --primary-hover: #a5ffc1;
+  --on-primary: #021006;
+  --placeholder: #4fa869;
+  --row: #0d3d1f99;
+  --row-active: #0f4a26;
+  --confirm: #3d1014;
+  --shadow: #3dff7c33;
+  --page: #010602;
+  --mono: "M PLUS 1 Code", "Cascadia Code", Consolas, "SF Mono", Menlo, monospace;
+  --title: var(--mono);
+}
+
+/* For most themes, the video's first frame; background.ts plays the rest over it. */
 body::before {
   content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
   background: url("./assets/goth.webp") center / cover;
@@ -177,6 +207,7 @@ body::before {
 :root[data-theme="kitty"] body::before { background-image: url("./assets/kitty.gif"); }
 :root[data-theme="country"] body::before { background-image: url("./assets/country.webp"); }
 :root[data-theme="vaporwave"] body::before { background-image: url("./assets/vaporwave.webp"); }
+:root[data-theme="matrix"] body::before { background: radial-gradient(#04210e, #010602 75%); }
 @media (prefers-reduced-motion: reduce) {
   :root[data-theme="kitty"] body::before { background-image: url("./assets/kitty.webp"); }
 }
@@ -246,6 +277,7 @@ input::placeholder { color: var(--placeholder); }
 .join { display: flex; align-items: end; gap: 8px; padding-top: 16px; border-top: 1px solid var(--line); }
 .sounds { display: flex; align-items: center; gap: 8px; }
 .sounds.corner { position: absolute; top: 14px; right: 14px; z-index: 2; padding: 5px 8px; border: 1px solid var(--line); background: var(--bg); }
+.channel-name { display: none; }
 .channel { display: flex; align-items: center; gap: 3px; }
 .channel input {
   appearance: none; width: 64px; height: 20px; margin: 0; padding: 0; border: 0; background: none; cursor: pointer; touch-action: none;
@@ -261,6 +293,7 @@ input::placeholder { color: var(--placeholder); }
 :root[data-theme="kitty"] .channel input::-webkit-slider-thumb { width: 16px; border: 3px solid var(--accent); border-radius: 50%; }
 :root[data-theme="country"] .channel input { --thumb: linear-gradient(#f9dc94, #cf8a2c); }
 :root[data-theme="vaporwave"] .channel input { --thumb: #ff86dc; }
+:root[data-theme="matrix"] .channel input { --thumb: #d2ffdd; }
 .sound.off { opacity: 0.65; }
 .recent { display: grid; gap: 6px; padding-top: 16px; border-top: 1px solid var(--line); min-width: 0; }
 .recent h2 { font: inherit; color: var(--muted); }
@@ -306,6 +339,22 @@ button.logo:active { translate: 1px 1px; }
 :root[data-theme="vaporwave"] .logo { color: transparent; background-image: linear-gradient(#5ee7f2 12%, #f4f0ff 46%, #ff6fd0 54%, #ffb07a 90%); background-clip: text; }
 :root[data-theme="vaporwave"] button.logo:is(*, :hover) { filter: drop-shadow(0.025em 0.02em 0 #d426a8) drop-shadow(-0.02em 0 0 #1b6fc4); }
 
+/* A trail of rain: dark at the top, bright at the bottom, and white where it leads. */
+:root[data-theme="matrix"] .logo { font-weight: 700; letter-spacing: -0.04em; color: transparent; background-image: linear-gradient(#0c6b2e 15%, #2bea6b 60%, #a5ffc1 88%); background-clip: text; filter: drop-shadow(0 0 0.12em #2bea6b99); }
+:root[data-theme="matrix"] .logo-mark { color: #f4fff6; }
+
+/* Its workspace is a terminal: lit edges, square prompts, and lines across the glass. */
+:root[data-theme="matrix"] :is(.toolbar, .explorer, .console, .card, .settings-panel) { text-shadow: 0 0 7px #2bea6b59; }
+:root[data-theme="matrix"] :is(.toolbar, .card, .settings-panel) { box-shadow: 0 0 18px #2bea6b40; }
+:root[data-theme="matrix"] button:not(.icon, .link, .logo, .primary, .danger):hover:not(:disabled) { border-color: var(--accent); color: #e2ffe9; box-shadow: inset 0 0 12px #2bea6b4d; }
+:root[data-theme="matrix"] button.primary { text-shadow: none; font-weight: 700; }
+:root[data-theme="matrix"] :is(.explorer, .recent) h2::before { content: "> "; color: var(--accent); }
+:root[data-theme="matrix"] .file.active { box-shadow: inset 2px 0 var(--accent); }
+:root[data-theme="matrix"] .tab.active { color: #e2ffe9; box-shadow: inset 0 2px var(--accent), inset 0 12px 14px -10px #2bea6b80; }
+:root[data-theme="matrix"] .output .system:last-child::after { content: "█"; margin-left: 6px; color: var(--accent); animation: terminal-cursor 1.1s steps(1) infinite; }
+:root[data-theme="matrix"] .ide::after { content: ""; position: fixed; inset: 0; z-index: 6; pointer-events: none; background: repeating-linear-gradient(#0000 0 2px, #00000026 2px 4px); }
+@keyframes terminal-cursor { 50% { opacity: 0; } }
+
 /* Workspace */
 .ide {
   height: 100%; display: grid; overflow: hidden;
@@ -336,7 +385,7 @@ button.logo:active { translate: 1px 1px; }
 .explorer > header { display: flex; align-items: center; justify-content: space-between; padding: 7px 8px 5px 12px; }
 .explorer h2 { font: 14px/1.4 var(--mono); }
 .explorer h3 { padding: 8px 12px 3px; font-size: 12px; font-weight: 400; color: var(--muted); overflow: hidden; text-overflow: ellipsis; }
-.explorer-scroll { overflow: auto; flex: 1; padding-bottom: 12px; }
+.explorer-scroll { overflow: hidden auto; flex: 1; padding-bottom: 12px; }
 .package { display: flex; align-items: center; padding-right: 6px; }
 .package h3 { flex: 1; min-width: 0; padding-bottom: 5px; }
 .explorer .empty { padding: 2px 14px 4px; font-size: 12px; }
@@ -436,10 +485,69 @@ button.logo:active { translate: 1px 1px; }
 @keyframes peer-label { 85% { opacity: 1; } 100% { opacity: 0; } }
 .peer-caret-top::after { bottom: auto; top: 100%; border-radius: 0; }
 
-@media (max-width: 640px) {
-  .ide { grid-template-columns: min(var(--explorer), 32vw) 5px minmax(0, 1fr); }
-  .toolbar { flex-wrap: wrap; }
+/* The button that holds what phones have no room for */
+.settings { position: relative; flex: none; }
+.settings.corner { position: absolute; top: 10px; right: 10px; z-index: 7; }
+.settings-button { width: 42px; height: 40px; padding: 0; color: var(--accent); }
+.settings-button[aria-expanded="true"] { background: var(--hover); }
+:root[data-theme="xp"] .settings-button { border-color: #1d6b1d; border-radius: 4px 12px 12px 4px; background: linear-gradient(#7cc86a, #3c9a35 20%, #2f8a2a 80%, #246e20); }
+:root[data-theme="kitty"] .settings-button { border-radius: 14px; }
+:root[data-theme="country"] .settings-button { color: #f4c76b; }
+:root[data-theme="vaporwave"] .settings-button { color: #ffa98f; }
+:root[data-theme="matrix"] .settings-button { border-radius: 20px; }
+.settings-panel {
+  position: absolute; top: calc(100% + 8px); right: 0; z-index: 2; display: grid; gap: 14px;
+  width: min(300px, calc(100vw - 20px)); max-height: calc(100dvh - 80px); padding: 14px; overflow: auto;
+  border: 1px solid var(--line); background: var(--solid); color: var(--text); box-shadow: 4px 4px 0 var(--shadow);
 }
+.settings-panel button:not(.icon), .settings-panel select { min-height: 42px; }
+.settings-panel select { width: 100%; color: var(--text); text-overflow: ellipsis; }
+.settings-panel p { color: var(--muted); font-size: 12px; }
+.settings-panel .warning { color: var(--sun); }
+.settings-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.settings-actions .save { grid-column: 1 / -1; }
+.settings-actions button { min-width: 0; padding: 5px 6px; white-space: normal; }
+.settings-panel .sounds { display: grid; grid-template-columns: 1fr; gap: 10px; }
+.settings-panel .channel { display: grid; grid-template-columns: 36px 1fr 74px; gap: 8px; }
+.settings-panel .channel-name { display: block; color: var(--muted); font-size: 12px; }
+.settings-panel .channel-name:nth-child(2) { grid-column: 2; align-self: center; }
+.settings-panel .channel input { width: 100%; height: 36px; }
+.settings-panel .icon { width: 36px; height: 36px; }
+.scrim { position: fixed; inset: 0; z-index: 1; background: #0007; }
+.scrim.clear { background: none; }
+
+/* Phones: one slim bar, the code, and the console's tabs. Files and settings open over them. */
+.ide.phone {
+  height: 100dvh; grid-template: "toolbar" auto "center" minmax(0, 1fr) "console" auto "status" auto / minmax(0, 1fr);
+}
+.phone .toolbar { position: relative; z-index: 7; gap: 8px; padding: 5px 8px; }
+.phone .toolbar .logo { margin: 2px 4px; font-size: 25px; }
+.phone .toolbar > button:not(.logo) { height: 40px; }
+.phone .files-button { width: 40px; padding: 0; }
+.phone .people li { width: 26px; height: 26px; font-size: 12px; }
+.phone .people li:nth-child(n + 4) { display: none; }
+.phone > .scrim { z-index: 8; }
+.phone .explorer { position: fixed; inset: 0 auto 0 0; z-index: 9; width: min(290px, 82vw); background: var(--solid); border-right: 1px solid var(--line); box-shadow: 4px 0 0 var(--shadow); animation: drawer-in 0.18s ease-out; }
+@keyframes drawer-in { from { translate: -100% 0; } }
+.phone .explorer > header { padding: 10px 8px 8px 14px; }
+.phone .explorer .icon { width: 36px; height: 36px; }
+.phone .file-open { min-height: 42px; }
+.phone .file.active .file-actions { display: flex; }
+.phone .tabs { min-height: 36px; scrollbar-width: none; }
+.phone .console { height: min(46dvh, 380px); border-top: 1px solid var(--line); }
+.phone .console.folded { height: auto; }
+.phone .console > header { flex-wrap: wrap; gap: 0; padding: 0 4px; border-bottom: 0; }
+.phone .console [role="tablist"] { display: flex; flex: 1 0 calc(100% - 44px); min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.phone .console [role="tab"] { min-height: 40px; padding: 6px 9px; }
+.phone .console .fold { order: 1; width: 40px; height: 40px; }
+.phone .console :is(.run-status, header > .link) { order: 2; }
+.phone .console .run-status { flex: 1; margin: 0; padding: 4px 9px; font-size: 12px; }
+.phone .console header > .link { padding: 4px 9px; font-size: 12px; }
+.phone .console.folded :is(.run-status, header > .link) { display: none; }
+.phone .console.folded [role="tab"][aria-selected="true"] { color: var(--muted); box-shadow: none; }
+.phone .console header + * { border-top: 1px solid var(--line); }
+.phone .input-line { padding: 2px 10px; }
+.phone .input-line input { min-height: 40px; font-size: 16px; } /* smaller, and iPhones zoom in */
 
 /* Surprises, from Eggs.tsx. All but Notey let every click through to what is under them. */
 .egg { position: fixed; inset: 0; z-index: 8; overflow: hidden; pointer-events: none; contain: strict; }
@@ -459,6 +567,11 @@ button.logo:active { translate: 1px 1px; }
   85% { opacity: 0.7; }
   to { translate: 0 105vh; rotate: -14deg; opacity: 0; }
 }
+
+.rabbit { position: absolute; bottom: 30px; left: 0; width: 46px; animation: egg-cross 10s linear both; }
+.rabbit svg { display: block; fill: #f4fff6; filter: drop-shadow(0 0 6px #2bea6b); animation: rabbit-hop 0.34s cubic-bezier(0.3, 0, 0.6, 1) infinite alternate; }
+.rabbit circle { fill: #021006; }
+@keyframes rabbit-hop { from { translate: 0 0; rotate: 6deg; } to { translate: 0 -22px; rotate: -8deg; } }
 
 .bat { position: absolute; top: var(--y); left: 0; width: var(--size); animation: bat-cross 7.5s linear var(--wait) both; }
 .bat svg { display: block; fill: #d8d2c4; stroke: #0a0a0a; stroke-width: 2; paint-order: stroke; animation: bat-flap var(--flap) ease-in-out infinite alternate; }

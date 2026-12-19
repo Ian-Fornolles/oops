@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { Account } from "../../../shared/protocol.ts";
 import { Logo, useTheme } from "./Logo.tsx";
 import type { ThemeId } from "../themes.ts";
-import { SoundToggle } from "./SoundToggle.tsx";
+import { CornerSettings } from "./SoundToggle.tsx";
 
 /** The part of Google's sign-in script that is used here. */
 interface GoogleId {
@@ -32,7 +32,7 @@ function loadGoogle(): Promise<GoogleId> {
 }
 
 /** Google offers only a few looks for its button. */
-const BUTTONS: Record<ThemeId, string> = { xp: "filled_blue", kitty: "outline", goth: "filled_black", country: "filled_black", vaporwave: "filled_black" };
+const BUTTONS: Record<ThemeId, string> = { xp: "filled_blue", kitty: "outline", goth: "filled_black", country: "filled_black", vaporwave: "filled_black", matrix: "filled_black" };
 
 /** Shown before everything else when the site asks visitors to sign in. */
 export function SignIn({ clientId, onSignedIn }: { clientId: string; onSignedIn(account: Account): void }) {
@@ -74,7 +74,7 @@ export function SignIn({ clientId, onSignedIn }: { clientId: string; onSignedIn(
 
   return (
     <main className="landing">
-      <SoundToggle corner />
+      <CornerSettings />
       <div className="card">
         <h1><Logo /></h1>
         <p className="lead">Sign in with your Google account to write Java together.</p>

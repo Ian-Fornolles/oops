@@ -4,6 +4,8 @@ import { canStand, createWorld, EYE, isHidden, isOutside, LAPTOP, MIRROR_LAYER }
 
 /** Rows of pixels to aim for. Fewer look chunkier. */
 const ROWS = 250;
+const FOV = 72;
+const MIN_FOV_ACROSS = 62;
 const REACH = 2.3;
 const TAG_RANGE = 40;
 const ORB_HEIGHT = 1.15;
@@ -48,7 +50,7 @@ export class Game {
   private readonly options: Options;
   private readonly world = createWorld();
   private readonly renderer: THREE.WebGLRenderer;
-  private readonly camera = new THREE.PerspectiveCamera(72, 1, 0.05, 90);
+  private readonly camera = new THREE.PerspectiveCamera(FOV, 1, 0.05, 90);
   private readonly keys = new Set<string>();
   private readonly others = new Map<string, Other>();
   private readonly stop = new AbortController();
@@ -86,8 +88,10 @@ export class Game {
     this.frame = requestAnimationFrame(this.draw);
   }
 
-  /** Lets the mouse turn the view. Refused right after Escape, and missing on phones; dragging works then. */
+  /** Lets the mouse turn the view. Refused right after Escape; dragging works then. */
   look() {
+    // Some phones do lock a mouse they do not have, and then no finger can turn the view.
+    if (matchMedia("(pointer: coarse)").matches) return;
     try {
       void Promise.resolve(this.options.canvas.requestPointerLock?.()).catch(() => {});
     } catch {
@@ -156,20 +160,22 @@ export class Game {
     window.addEventListener("keyup", (event) => void this.keys.delete(event.code), { signal });
     window.addEventListener("blur", () => this.keys.clear(), { signal });
     canvas.addEventListener("pointerdown", (event) => {
-      if (this.paused || this.drag) return;
+      if (this.paused || (this.drag && canvas.hasPointerCapture(this.drag.id))) return;
       this.drag = { id: event.pointerId, x: event.clientX, y: event.clientY, moved: 0 };
-      if (document.pointerLockElement !== canvas) canvas.setPointerCapture(event.pointerId);
+      if (document.pointerLockElement !== canvas || event.pointerType !== "mouse") canvas.setPointerCapture(event.pointerId);
     }, { signal });
     canvas.addEventListener("pointermove", (event) => {
       if (this.paused) return;
-      if (document.pointerLockElement === canvas) return this.turn(event.movementX * 0.0023, event.movementY * 0.0023);
+      if (document.pointerLockElement === canvas && event.pointerType === "mouse") return this.turn(event.movementX * 0.0023, event.movementY * 0.0023);
       if (this.drag?.id !== event.pointerId) return;
       const dx = event.clientX - this.drag.x;
       const dy = event.clientY - this.drag.y;
       this.drag.x = event.clientX;
       this.drag.y = event.clientY;
       this.drag.moved += Math.abs(dx) + Math.abs(dy);
-      this.turn(-dx * 0.005, -dy * 0.005); // dragging pulls the view along
+      // Dragging pulls the view along. A thumb has less room than a mouse.
+      const speed = event.pointerType === "mouse" ? 0.005 : 0.009;
+      this.turn(-dx * speed, -dy * speed);
     }, { signal });
     const release = (event: PointerEvent) => {
       if (this.drag?.id !== event.pointerId) return;
@@ -181,6 +187,7 @@ export class Game {
     };
     canvas.addEventListener("pointerup", release, { signal });
     canvas.addEventListener("pointercancel", release, { signal });
+    canvas.addEventListener("lostpointercapture", release, { signal });
   }
 
   private turn(right: number, down: number) {
@@ -194,6 +201,9 @@ export class Game {
     const pixel = Math.max(2, Math.round(clientHeight / ROWS));
     this.renderer.setSize(Math.ceil(clientWidth / pixel), Math.ceil(clientHeight / pixel), false);
     this.camera.aspect = clientWidth / clientHeight;
+    // A phone held upright would otherwise see through a narrow slot.
+    const across = 2 * Math.atan(Math.tan((MIN_FOV_ACROSS * Math.PI) / 360) / this.camera.aspect) * (180 / Math.PI);
+    this.camera.fov = Math.min(100, Math.max(FOV, across));
     this.camera.updateProjectionMatrix();
   }
 

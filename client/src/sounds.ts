@@ -1,5 +1,5 @@
 /**
- * Small sounds for each key, and one when code is saved. Goth's are synthesized; Windows XP
+ * Small sounds for each key, and one when code is saved. Goth's and Matrix's are synthesized; Windows XP
  * has recorded bubbles, Hello Kitty a hand stroking fur, Country gunfire from old westerns, and
  * Vaporwave low synth bass. The page's shared output, with its volume controls, is here too.
  */
@@ -148,12 +148,12 @@ export function output(audio: BaseAudioContext, channel: Channel): AudioNode {
 }
 
 /** A tone that slides from one pitch to another while it fades. */
-function tone(audio: BaseAudioContext, from: number, to: number, seconds: number, volume: number, delay = 0) {
+function tone(audio: BaseAudioContext, from: number, to: number, seconds: number, volume: number, delay = 0, type: OscillatorType = "triangle") {
   const start = audio.currentTime + delay;
   const oscillator = audio.createOscillator();
   const gain = audio.createGain();
   // Overtones, and pitches above 300 Hz, so laptop and phone speakers can play it.
-  oscillator.type = "triangle";
+  oscillator.type = type;
   oscillator.frequency.setValueAtTime(from, start);
   oscillator.frequency.exponentialRampToValueAtTime(to, start + seconds);
   gain.gain.setValueAtTime(0.0001, start);
@@ -235,6 +235,32 @@ function bell(audio: BaseAudioContext, pitch: number, delay: number) {
   tone(audio, pitch * 3, pitch * 2.99, 0.3, 0.03, delay);
 }
 
+/** An old terminal: every key is a dry clack and a chirp of data. */
+function renderTerminal(audio: BaseAudioContext, sound: Sound) {
+  const chirp = (pitch: number, delay: number, volume = 0.24) => tone(audio, pitch, pitch * 0.92, 0.075, volume, delay, "square");
+  const note = () => 880 * 2 ** ([0, 3, 5, 7, 10, 12][Math.floor(Math.random() * 6)] / 12);
+  switch (sound) {
+    case "key":
+      tick(audio, 2400 + Math.random() * 900, 1.8);
+      return chirp(note(), 0.004);
+    case "space":
+      tick(audio, 1500, 2);
+      return chirp(440, 0.004);
+    case "enter":
+      // A line of code drops down the screen.
+      tick(audio, 1900, 2);
+      return [1760, 1318.5, 1046.5, 784, 523.3].forEach((pitch, i) => chirp(pitch, i * 0.034, 0.22 - i * 0.02));
+    case "delete":
+      tick(audio, 2900, 1.5);
+      return [523.3, 784].forEach((pitch, i) => chirp(pitch, i * 0.03, 0.18));
+    case "save":
+      // A burst of data, then the line connects.
+      for (let i = 0; i < 9; i++) chirp(note() * (i % 2 ? 2 : 1), i * 0.032, 0.1);
+      tone(audio, 587.3, 587, 0.8, 0.24, 0.32);
+      return tone(audio, 880, 879.5, 1, 0.19, 0.4);
+  }
+}
+
 export function render(audio: BaseAudioContext, sound: Sound) {
   const takes = RECORDED[currentTheme().id];
   if (takes) {
@@ -254,6 +280,7 @@ export function render(audio: BaseAudioContext, sound: Sound) {
     // Windows XP gets a rising open chord, Hello Kitty two notes like a music box.
     return (bubbly ? [523.25, 783.99, 1174.66] : [1318.51, 1760]).forEach((pitch, i) => bell(audio, pitch, 0.06 + i * 0.1));
   }
+  if (currentTheme().id === "matrix") return renderTerminal(audio, sound);
   const vary = 0.9 + Math.random() * 0.2; // never quite the same twice, like real keys
   switch (sound) {
     case "key":

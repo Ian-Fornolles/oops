@@ -2,6 +2,8 @@ import { useSyncExternalStore, type CSSProperties, type ReactNode } from "react"
 import { ambienceSwitch } from "../ambience.ts";
 import { ambienceLevel, DEFAULT_LEVEL, keyLevel, play, soundSwitch, type Level, type Switch } from "../sounds.ts";
 import { eggSwitch } from "./Eggs.tsx";
+import { SettingsMenu } from "./SettingsMenu.tsx";
+import { usePhone } from "./usePhone.ts";
 import { SoundOffIcon, SoundOnIcon, SparkleIcon, SparkleOffIcon, WindOffIcon, WindOnIcon } from "./icons.tsx";
 
 function Toggle({ isOn, name, icon, onClick }: { isOn: boolean; name: string; icon: ReactNode; onClick(): void }) {
@@ -62,18 +64,29 @@ function Channel({ of, level, name, on, off, preview }: ChannelProps) {
         }}
         onPointerUp={preview}
       />
+      <span className="channel-name" aria-hidden="true">{name}</span>
     </span>
   );
 }
 
-/** The sound controls at the top right of every page. */
+/** The sound controls at the top right of every page. Phones have them behind a button. */
+export function CornerSettings() {
+  if (!usePhone()) return <SoundToggle corner />;
+  return <SettingsMenu corner><SoundToggle /></SettingsMenu>;
+}
+
 export function SoundToggle({ corner = false, hasSurprises = true }: { corner?: boolean; hasSurprises?: boolean }) {
   const hasEggs = useSyncExternalStore(eggSwitch.onChange, eggSwitch.isOn);
   return (
     <div className={corner ? "sounds corner" : "sounds"} role="group" aria-label="Sound and surprises">
       <Channel of={ambienceSwitch} level={ambienceLevel} name="Ambience" on={<WindOnIcon />} off={<WindOffIcon />} />
       <Channel of={soundSwitch} level={keyLevel} name="Keyboard" on={<SoundOnIcon />} off={<SoundOffIcon />} preview={() => play("key")} />
-      {hasSurprises && <Toggle isOn={hasEggs} name="Surprises" icon={hasEggs ? <SparkleIcon /> : <SparkleOffIcon />} onClick={() => eggSwitch.set(!hasEggs)} />}
+      {hasSurprises && (
+        <span className="channel">
+          <Toggle isOn={hasEggs} name="Surprises" icon={hasEggs ? <SparkleIcon /> : <SparkleOffIcon />} onClick={() => eggSwitch.set(!hasEggs)} />
+          <span className="channel-name" aria-hidden="true">Surprises: {hasEggs ? "on" : "off"}</span>
+        </span>
+      )}
     </div>
   );
 }

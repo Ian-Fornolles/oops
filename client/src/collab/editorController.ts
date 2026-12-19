@@ -56,7 +56,8 @@ export class EditorController {
     this.session.setPresence("fileId", fileId);
     this.publishSelection();
     this.renderCursors();
-    if (file) this.editor.focus();
+    // On phones that would raise the keyboard over the code.
+    if (file && !matchMedia("(pointer: coarse)").matches) this.editor.focus();
   }
 
   /** Drops models for files whose tab is gone. */

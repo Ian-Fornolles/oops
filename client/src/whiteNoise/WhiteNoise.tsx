@@ -108,7 +108,7 @@ function Exploration({ name, onLeave }: Props) {
             <button type="button" onClick={() => void leave()}>{isTouch ? "Menu" : "Menu (Q)"}</button>
           </div>
           <div className="wn-notes" role="status">
-            {showHelp && <p className="wn-note">{isTouch ? "Stick to walk · drag to look" : "WASD to walk · mouse to look · Shift to run · Esc frees the mouse"}</p>}
+            {showHelp && <p className="wn-note">{isTouch ? "Stick to walk · drag anywhere else to look around" : "WASD to walk · mouse to look · Shift to run · Esc frees the mouse"}</p>}
             {status && <p className="wn-note">{status}</p>}
           </div>
           {view.canUseLaptop && (

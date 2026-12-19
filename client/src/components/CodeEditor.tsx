@@ -3,8 +3,9 @@ import { useEffect, useRef, useState } from "react";
 import type { Problem } from "../../../shared/protocol.ts";
 import { EditorController } from "../collab/editorController.ts";
 import type { RoomSession } from "../collab/session.ts";
-import { editorOptions } from "../monacoSetup.ts";
+import { editorOptions, fitEditors } from "../monacoSetup.ts";
 import { currentTheme } from "../themes.ts";
+import { usePhone } from "./usePhone.ts";
 
 export interface RevealTarget {
   fileId: string;
@@ -40,6 +41,8 @@ export function CodeEditor({ session, openIds, activeId, problems, reveal, onRun
     };
   }, [session]);
 
+  const isPhone = usePhone();
+  useEffect(() => fitEditors(isPhone), [controller, isPhone]);
   useEffect(() => controller?.show(activeId), [controller, activeId]);
   useEffect(() => controller?.retain(openIds), [controller, openIds]);
   useEffect(() => controller?.setProblems(problems), [controller, problems]);

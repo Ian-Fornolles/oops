@@ -160,19 +160,23 @@ Admins can block an account from every room, which also disconnects it at once. 
 
 ### Themes
 
-Clicking the logo moves to the next theme: Windows XP (the one new visitors get), Hello Kitty, Goth, Country, then Vaporwave. The choice is kept in that browser only. `client/src/themes.ts` lists them; each has
+Clicking the logo moves to the next theme: Windows XP (the one new visitors get), Hello Kitty, Goth, Country, Vaporwave, then Matrix. The choice is kept in that browser only. `client/src/themes.ts` lists them; each has
 
 - colours, in `client/src/styles.css` (Goth's are the defaults) and, for code, in `client/src/monacoSetup.ts`
-- artwork in `client/src/assets`: a looping video and its first frame, played by `client/src/background.ts`; for Hello Kitty an animated GIF and a still for people who ask for less motion
+- artwork in `client/src/assets`: a looping video and its first frame, played by `client/src/background.ts`; for Matrix digital rain, drawn by `client/src/rain.ts` in the same font as the rest of that theme; for Hello Kitty an animated GIF and a still for people who ask for less motion
 - background sound, in `client/src/ambience.ts`
 - key sounds, in `client/src/sounds.ts`
-- a small surprise that turns up now and then, in `client/src/components/Eggs.tsx`: Notey the notepad, falling hearts, bats, a tumbleweed, a drifting bust. The sparkle button at the top right turns them off. People who ask their device for less motion get only Notey
+- a small surprise that turns up now and then, in `client/src/components/Eggs.tsx`: Notey the notepad, falling hearts, bats, a tumbleweed, a drifting bust, a white rabbit. The sparkle button at the top right turns them off. People who ask their device for less motion get only Notey
 
 **White Noise** is hidden: click the logo on the start page 20 times, with no pause longer than 10 seconds. It is a white title page, and behind Start a small pixelated 3D house with an endless staircase outside. Everyone there is a white orb with a name tag. Leaving (the laptop, the Menu button or Q) shows how deep you went and offers to record it.
 
 - `client/src/whiteNoise` holds all of it, downloaded only when it is found: `world.ts` is the house and stairs, `game.ts` the walking and drawing (three.js), `connection.ts` the other players. The hum is in `ambience.ts`
 - `server/src/whiteNoise.ts` is the shared world, at `/ws/white-noise`, behind the same sign-in. It sends nobody's email address, and counts steps no faster than an orb can run
 - High scores are in `server/data/white-noise.json`. Each is signed with `SESSION_SECRET`, and visitors' browsers keep copies that fill the list again after a free server loses its disk. Changing the secret makes old copies worthless
+
+Fonts come from [Fontsource](https://fontsource.org) under the SIL Open Font License. `matrix-rain.woff2` is the katakana cut out of M PLUS 1 Code.
+
+On phones the code fills the screen: files open as a drawer, the console folds down to its tabs, and everything else is behind one settings button (`client/src/components/SettingsMenu.tsx`).
 
 `client/public/theme.js` sets the theme before the page is drawn, so the wrong one never flashes up.
 
@@ -191,7 +195,7 @@ All recordings are public domain or released under [CC0](https://creativecommons
 | `country-music.mp3` | [Shenandoah](https://commons.wikimedia.org/wiki/File:Shenandoah_-_United_States_Air_Force_Academy_Band.mp3) by the US Air Force Academy Band, [American Hoe Down Medley](https://commons.wikimedia.org/wiki/File:Turkey_in_the_Straw.ogg) by the US Air Force Strings, [Crickets and various insects](https://freesound.org/s/756303/) by Ailleurs |
 | `guns.mp3` | [44 black powder](https://freesound.org/s/34708/) by Jon285, [Old Time Rifle](https://freesound.org/s/438581/) by craigsmith, [Glock shot 3x](https://freesound.org/s/855652/) by serøutōnin, [Revolver Shots](https://freesound.org/s/541818/) by Nox_Sound, [.38 with ricochet](https://freesound.org/s/148833/) and [ricochet](https://freesound.org/s/148840/) by cedarstudios, [bullet ricochet](https://freesound.org/s/30932/) by aust_paul |
 | `vaporwave-music.mp3` | [Slow Afternoon](https://freesound.org/s/883530/) by caboodle.tools, slowed to 75% with tape wobble, chorus and reverb, [Shopping Mall Ambience](https://freesound.org/s/429068/) by leonelmail |
-| `bass.mp3` | Synthesized for this site |
+| `bass.mp3`, `matrix-music.mp3` | Synthesized for this site |
 | `wind.mp3` | [Wind in Cottonwood Trees Utah](https://freesound.org/s/579250/) by Danjocross |
 
 ### The sandbox

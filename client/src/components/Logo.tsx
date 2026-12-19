@@ -19,13 +19,14 @@ const SECRET_PAUSE_MS = 10_000;
 /** The site's name. Clicking it moves on to the next theme. Keep clicking, and something else happens. */
 export function Logo({ onSecret }: { onSecret?(): void }) {
   const theme = useTheme();
-  const clicks = useRef({ count: 0, at: 0 });
+  const clicks = useRef({ count: 0, at: 0, from: theme });
   const click = () => {
     const now = performance.now();
-    const { count, at } = clicks.current;
-    clicks.current = { count: now - at > SECRET_PAUSE_MS ? 1 : count + 1, at: now };
-    changeTheme();
-    if (onSecret && clicks.current.count >= SECRET_CLICKS) onSecret();
+    const { count, at, from } = clicks.current;
+    clicks.current = now - at > SECRET_PAUSE_MS ? { count: 1, at: now, from: theme } : { count: count + 1, at: now, from };
+    if (!onSecret || clicks.current.count < SECRET_CLICKS) return changeTheme();
+    changeTheme(from); // all that clicking was not about the theme
+    onSecret();
   };
   return (
     <button

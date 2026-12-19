@@ -1,11 +1,12 @@
 /**
  * The site's background sound, one per theme. Windows XP has bright early-2000s synths over a
  * summer meadow, Hello Kitty jazz piano in a café, Country folk songs of the Oregon Trail over
- * prairie crickets, Vaporwave a slowed-down tune in an empty mall, and Goth wind in cottonwood trees, with throat singing over it on the menu
+ * prairie crickets, Vaporwave a slowed-down tune in an empty mall, Matrix dark electronics with code trickling through them, and Goth wind in cottonwood trees, with throat singing over it on the menu
  * pages, made in the browser from oscillators. The hidden White Noise theme has only a faint hum.
  */
 import countryUrl from "./assets/country-music.mp3";
 import kittyUrl from "./assets/kitty-music.mp3";
+import matrixUrl from "./assets/matrix-music.mp3";
 import vaporwaveUrl from "./assets/vaporwave-music.mp3";
 import windUrl from "./assets/wind.mp3";
 import xpUrl from "./assets/xp-music.mp3";
@@ -38,6 +39,7 @@ const RECORDINGS: Record<ThemeId, { url: string; period: number }> = {
   goth: { url: windUrl, period: 104 },
   country: { url: countryUrl, period: 172 },
   vaporwave: { url: vaporwaveUrl, period: 128 },
+  matrix: { url: matrixUrl, period: 120 },
 };
 const LOOP_START = 0.5;
 /** Played slower than recorded: the wind gets deeper, and its gusts longer and calmer. */
@@ -196,6 +198,7 @@ const VOLUME: Record<ThemeId, Record<Scene, number>> = {
   goth: { menu: 0.72, workspace: 1.2 },
   country: { menu: 3, workspace: 2.1 },
   vaporwave: { menu: 2.4, workspace: 1.6 },
+  matrix: { menu: 2.6, workspace: 1.8 },
 };
 const CHANT_VOLUME = 1.35;
 const HUM_VOLUME = 0.045;

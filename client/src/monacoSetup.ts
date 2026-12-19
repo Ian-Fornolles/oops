@@ -177,16 +177,76 @@ editor.defineTheme("vaporwave", {
   },
 });
 
-// For editors already open; CodeEditor opens new ones in the right theme.
-onThemeChange(() => editor.setTheme(currentTheme().id));
+editor.defineTheme("matrix", {
+  base: "vs-dark",
+  inherit: true,
+  // One colour of light, so code is told apart by how bright it glows.
+  rules: [
+    { token: "keyword", foreground: "e2ffe9", fontStyle: "bold" },
+    { token: "string", foreground: "b6f25c" },
+    { token: "number", foreground: "5cf2c8" },
+    { token: "comment", foreground: "4fa869" },
+    { token: "annotation", foreground: "d9f27a" },
+  ],
+  colors: {
+    "editor.background": "#00000000",
+    "editorGutter.background": "#00000000",
+    "editorStickyScroll.background": "#04140a",
+    "editorStickyScrollGutter.background": "#04140a",
+    "editor.foreground": "#4dff88",
+    "editor.lineHighlightBackground": "#3dff7c14",
+    "editor.lineHighlightBorder": "#00000000",
+    "editor.selectionBackground": "#1f9c4b88",
+    "editorLineNumber.foreground": "#3f9a5b",
+    "editorLineNumber.activeForeground": "#c9ffd8",
+    "editorCursor.foreground": "#7dffa5",
+    "editorCursor.background": "#021006",
+    "editorWidget.background": "#04140a",
+    "editorWidget.border": "#1f8a45",
+    "editorSuggestWidget.foreground": "#8fffb2",
+    "editorSuggestWidget.selectedBackground": "#0f5a2b",
+    "editorSuggestWidget.selectedForeground": "#e2ffe9",
+    "editorSuggestWidget.highlightForeground": "#e2ffe9",
+    "editorSuggestWidget.focusHighlightForeground": "#ffffff",
+    "editorBracketHighlight.foreground1": "#4dff88",
+    "editorBracketHighlight.foreground2": "#c9ffd8",
+    "editorBracketHighlight.foreground3": "#5cf2c8",
+  },
+});
+
+const FALLBACKS = "'Cascadia Code', Consolas, 'SF Mono', Menlo, monospace";
+
+/** Matrix writes code in the font of its rain, with a terminal's block for a cursor. */
+const themeOptions = (): editor.IEditorOptions =>
+  currentTheme().id === "matrix"
+    ? { fontFamily: `'M PLUS 1 Code', ${FALLBACKS}`, cursorStyle: "block", cursorBlinking: "solid" }
+    : { fontFamily: `'Departure Mono', ${FALLBACKS}`, cursorStyle: "line", cursorBlinking: "blink" };
 
 // Monaco measures letters once; cursors would sit wrong if it did so before the font arrived.
-void document.fonts.load("14px 'Departure Mono'").then(() => editor.remeasureFonts(), () => {});
+const measure = () => void document.fonts.load(`14px ${themeOptions().fontFamily}`).then(() => editor.remeasureFonts(), () => {});
+
+// For editors already open; CodeEditor opens new ones in the right theme.
+onThemeChange(() => {
+  editor.setTheme(currentTheme().id);
+  for (const instance of editor.getEditors()) instance.updateOptions(themeOptions());
+  measure();
+});
+measure();
+
+/** On a phone, long lines wrap and the margin is slim, so the code gets the width. */
+export function fitEditors(isPhone: boolean) {
+  for (const instance of editor.getEditors())
+    instance.updateOptions({
+      ...themeOptions(),
+      ...(isPhone
+        ? { fontSize: 13, lineHeight: 21, lineNumbersMinChars: 3, lineDecorationsWidth: 8, folding: false, glyphMargin: false, wordWrap: "on", wrappingIndent: "indent" }
+        : { fontSize: 14, lineHeight: 22, lineNumbersMinChars: 5, lineDecorationsWidth: 10, folding: true, glyphMargin: true, wordWrap: "off" }),
+    });
+}
 
 export const editorOptions: editor.IStandaloneEditorConstructionOptions = {
   model: null,
   automaticLayout: true,
-  fontFamily: "'Departure Mono', 'Cascadia Code', Consolas, 'SF Mono', Menlo, monospace",
   fontSize: 14,
   lineHeight: 22,
   minimap: { enabled: false },

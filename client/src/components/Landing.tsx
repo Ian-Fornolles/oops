@@ -4,7 +4,7 @@ import { forgetRoom, recentRooms } from "../recentRooms.ts";
 import { CloseIcon } from "./icons.tsx";
 import { Logo } from "./Logo.tsx";
 import { AccountLine } from "./SignIn.tsx";
-import { SoundToggle } from "./SoundToggle.tsx";
+import { CornerSettings } from "./SoundToggle.tsx";
 
 const ROOM_IN_TEXT = /(?:^|\/r\/)([0-9a-f]{20}(?:[0-9a-f]{20})?)\/?$/;
 const CODE = "oops.code";
@@ -64,7 +64,7 @@ export function Landing({ site, savedName, onEnter, onSecret }: { site: SiteConf
 
   return (
     <main className="landing">
-      <SoundToggle corner />
+      <CornerSettings />
       <div className="card">
         <h1><Logo onSecret={onSecret} /></h1>
         <p className="lead">Write, compile and run Java together in one shared workspace.</p>
@@ -137,7 +137,7 @@ export function JoinForm(props: { account: Account | null; roomId: string; saved
 
   return (
     <main className="landing">
-      <SoundToggle corner />
+      <CornerSettings />
       <form className="card" onSubmit={submit}>
         <h1>Join room</h1>
         <AccountLine account={props.account} />
