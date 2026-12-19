@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from "react";
+import { useRef, useSyncExternalStore } from "react";
 import { changeTheme, currentTheme, nextTheme, onThemeChange } from "../themes.ts";
 
 export const useTheme = () => useSyncExternalStore(onThemeChange, currentTheme);
@@ -13,16 +13,27 @@ const Bow = () => (
   </svg>
 );
 
-/** The site's name. Clicking it moves on to the next theme. */
-export function Logo() {
+const SECRET_CLICKS = 20;
+const SECRET_PAUSE_MS = 10_000;
+
+/** The site's name. Clicking it moves on to the next theme. Keep clicking, and something else happens. */
+export function Logo({ onSecret }: { onSecret?(): void }) {
   const theme = useTheme();
+  const clicks = useRef({ count: 0, at: 0 });
+  const click = () => {
+    const now = performance.now();
+    const { count, at } = clicks.current;
+    clicks.current = { count: now - at > SECRET_PAUSE_MS ? 1 : count + 1, at: now };
+    changeTheme();
+    if (onSecret && clicks.current.count >= SECRET_CLICKS) onSecret();
+  };
   return (
     <button
       type="button"
       className="logo"
       aria-label={`OOPs! Theme: ${theme.name}. Switch to ${nextTheme().name}`}
       title={`Theme: ${theme.name}. Click for ${nextTheme().name}.`}
-      onClick={changeTheme}
+      onClick={click}
     >
       {/* Blackletter capital Os look like Ds, so that theme has lowercase ones drawn larger. */}
       <span className="logo-o">{theme.id === "goth" ? "oo" : <><span>O</span><span>O</span></>}</span>Ps<span className="logo-mark">!</span>

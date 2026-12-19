@@ -2,7 +2,7 @@ import countryVideo from "./assets/country.mp4";
 import gothVideo from "./assets/goth.mp4";
 import vaporwaveVideo from "./assets/vaporwave.mp4";
 import xpVideo from "./assets/xp.mp4";
-import { currentTheme, onThemeChange, type ThemeId } from "./themes.ts";
+import { currentTheme, isHiddenTheme, onThemeChange, type ThemeId } from "./themes.ts";
 
 /** Hello Kitty is an animated picture, which needs only the CSS. */
 const VIDEOS: Partial<Record<ThemeId, string>> = { xp: xpVideo, goth: gothVideo, country: countryVideo, vaporwave: vaporwaveVideo };
@@ -33,7 +33,7 @@ export function startBackground() {
     if (still.matches) {
       video.pause();
       video.classList.remove("ready");
-    } else if (document.hidden) video.pause();
+    } else if (document.hidden || isHiddenTheme()) video.pause();
     else {
       if (showing !== id) {
         video.classList.remove("ready");

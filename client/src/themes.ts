@@ -23,6 +23,14 @@ export function onThemeChange(listener: () => void) {
   return () => void listeners.delete(listener);
 }
 
+let hidden = false;
+/** Whether the hidden White Noise theme covers the site. It is never remembered. */
+export const isHiddenTheme = () => hidden;
+export function setHiddenTheme(on: boolean) {
+  hidden = on;
+  for (const listener of listeners) listener();
+}
+
 function show() {
   document.documentElement.dataset.theme = current.id;
   const icon = document.querySelector<HTMLLinkElement>('link[rel="icon"]');

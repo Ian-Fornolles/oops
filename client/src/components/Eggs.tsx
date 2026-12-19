@@ -1,7 +1,7 @@
 import { useEffect, useState, useSyncExternalStore, type CSSProperties } from "react";
 import bustUrl from "../assets/bust.webp";
 import { createSwitch } from "../sounds.ts";
-import type { ThemeId } from "../themes.ts";
+import { isHiddenTheme, onThemeChange, type ThemeId } from "../themes.ts";
 import { CloseIcon } from "./icons.tsx";
 import { useTheme } from "./Logo.tsx";
 
@@ -227,7 +227,8 @@ export function Eggs() {
   const theme = useTheme();
   const isOn = useSyncExternalStore(eggSwitch.onChange, eggSwitch.isOn);
   const isStill = useSyncExternalStore(onMotionChange, () => motion.matches);
+  const isHidden = useSyncExternalStore(onThemeChange, isHiddenTheme);
   const egg = EGGS[theme.id];
-  if (!isOn || (isStill && !egg.still)) return null;
+  if (!isOn || isHidden || (isStill && !egg.still)) return null;
   return <Visits key={theme.id} egg={egg} />; // the key drops the last theme's timers and pictures
 }

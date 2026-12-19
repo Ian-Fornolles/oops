@@ -1,11 +1,15 @@
-import { lazy, Suspense, useCallback, useEffect, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import type { Account, SiteConfig } from "../../shared/protocol.ts";
+import { MAX_TAG } from "../../shared/whiteNoise.ts";
 import { setScene } from "./ambience.ts";
 import { JoinForm, Landing } from "./components/Landing.tsx";
 import { SignIn } from "./components/SignIn.tsx";
+import { isHiddenTheme, onThemeChange, setHiddenTheme } from "./themes.ts";
 
 // Keeps Monaco out of the landing page's download.
 const Workspace = lazy(() => import("./components/Workspace.tsx"));
+
+const WhiteNoise = lazy(() => import("./whiteNoise/WhiteNoise.tsx"));
 
 const roomFromUrl = () => /^\/r\/([0-9a-f]{20}(?:[0-9a-f]{20})?)\/?$/.exec(location.pathname)?.[1] ?? null;
 
@@ -29,10 +33,14 @@ export function App() {
   const [roomId, setRoomId] = useState(roomFromUrl);
   const [name, setName] = useState(() => sessionStorage.getItem(CONFIRMED));
   const savedName = localStorage.getItem(NAME) ?? site?.account?.name.slice(0, 40) ?? "";
+  const inWhiteNoise = useSyncExternalStore(onThemeChange, isHiddenTheme);
   const mustSignIn = site !== null && site.googleClientId !== null && site.account === null;
 
   useEffect(() => {
-    const onPop = () => setRoomId(roomFromUrl());
+    const onPop = () => {
+      setHiddenTheme(false);
+      setRoomId(roomFromUrl());
+    };
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
   }, []);
@@ -57,7 +65,14 @@ export function App() {
 
   if (!site) return null;
   if (mustSignIn) return <SignIn clientId={site.googleClientId!} onSignedIn={signedIn} />;
-  if (!roomId) return <Landing site={site} savedName={savedName} onEnter={enter} />;
+  if (!roomId && inWhiteNoise)
+    return (
+      <Suspense fallback={<div style={{ position: "fixed", inset: 0, background: "#fff" }} />}>
+        {/* Only a name they chose here: the suggested one may be their real one. */}
+        <WhiteNoise name={localStorage.getItem(NAME)?.trim().slice(0, MAX_TAG) ?? ""} onLeave={() => setHiddenTheme(false)} />
+      </Suspense>
+    );
+  if (!roomId) return <Landing site={site} savedName={savedName} onEnter={enter} onSecret={() => setHiddenTheme(true)} />;
   if (!name) return <JoinForm account={site.account} roomId={roomId} savedName={savedName} onJoin={confirm} onLeave={leave} />;
   return (
     <Suspense fallback={<p className="full-message">Opening workspace…</p>}>

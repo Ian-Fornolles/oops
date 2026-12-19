@@ -67,13 +67,13 @@ function Channel({ of, level, name, on, off, preview }: ChannelProps) {
 }
 
 /** The sound controls at the top right of every page. */
-export function SoundToggle({ corner = false }: { corner?: boolean }) {
+export function SoundToggle({ corner = false, hasSurprises = true }: { corner?: boolean; hasSurprises?: boolean }) {
   const hasEggs = useSyncExternalStore(eggSwitch.onChange, eggSwitch.isOn);
   return (
     <div className={corner ? "sounds corner" : "sounds"} role="group" aria-label="Sound and surprises">
       <Channel of={ambienceSwitch} level={ambienceLevel} name="Ambience" on={<WindOnIcon />} off={<WindOffIcon />} />
       <Channel of={soundSwitch} level={keyLevel} name="Keyboard" on={<SoundOnIcon />} off={<SoundOffIcon />} preview={() => play("key")} />
-      <Toggle isOn={hasEggs} name="Surprises" icon={hasEggs ? <SparkleIcon /> : <SparkleOffIcon />} onClick={() => eggSwitch.set(!hasEggs)} />
+      {hasSurprises && <Toggle isOn={hasEggs} name="Surprises" icon={hasEggs ? <SparkleIcon /> : <SparkleOffIcon />} onClick={() => eggSwitch.set(!hasEggs)} />}
     </div>
   );
 }

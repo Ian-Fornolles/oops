@@ -168,6 +168,12 @@ Clicking the logo moves to the next theme: Windows XP (the one new visitors get)
 - key sounds, in `client/src/sounds.ts`
 - a small surprise that turns up now and then, in `client/src/components/Eggs.tsx`: Notey the notepad, falling hearts, bats, a tumbleweed, a drifting bust. The sparkle button at the top right turns them off. People who ask their device for less motion get only Notey
 
+**White Noise** is hidden: click the logo on the start page 20 times, with no pause longer than 10 seconds. It is a white title page, and behind Start a small pixelated 3D house with an endless staircase outside. Everyone there is a white orb with a name tag. Leaving (the laptop, the Menu button or Q) shows how deep you went and offers to record it.
+
+- `client/src/whiteNoise` holds all of it, downloaded only when it is found: `world.ts` is the house and stairs, `game.ts` the walking and drawing (three.js), `connection.ts` the other players. The hum is in `ambience.ts`
+- `server/src/whiteNoise.ts` is the shared world, at `/ws/white-noise`, behind the same sign-in. It sends nobody's email address, and counts steps no faster than an orb can run
+- High scores are in `server/data/white-noise.json`. Each is signed with `SESSION_SECRET`, and visitors' browsers keep copies that fill the list again after a free server loses its disk. Changing the secret makes old copies worthless
+
 `client/public/theme.js` sets the theme before the page is drawn, so the wrong one never flashes up.
 
 The sliders at the top right set the ambience and the key sounds separately, from 0 to 100% (50% at first), and are remembered in that browser. Both go through one limiter, so overlapping sounds cannot clip.

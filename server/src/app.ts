@@ -5,12 +5,14 @@ import { createServer, type Server } from "node:http";
 import path from "node:path";
 import { WebSocketServer, type WebSocket } from "ws";
 import { CLOSE_BLOCKED, CLOSE_ROOM_FULL, type SiteConfig } from "../../shared/protocol.ts";
+import { WHITE_NOISE_PATH } from "../../shared/whiteNoise.ts";
 import { Auth } from "./auth.ts";
 import { config } from "./config.ts";
 import { Limiter } from "./execution/limiter.ts";
 import type { SandboxRunner } from "./execution/types.ts";
 import { People } from "./people.ts";
 import { RoomStore } from "./roomStore.ts";
+import { WhiteNoise } from "./whiteNoise.ts";
 
 const PING_EVERY_MS = 20_000;
 const MAX_FRAME_BYTES = 4 * 1024 * 1024;
@@ -29,6 +31,9 @@ export function createApp(runner: SandboxRunner, dataDir = config.dataDir, auth 
   });
   const limiter = new Limiter(config.limits.maxConcurrentRuns);
   const store = new RoomStore(path.join(dataDir, "rooms"), { runner, limiter, people }, config.roomCode);
+  const whiteNoise = new WhiteNoise({
+    file: path.join(dataDir, "white-noise.json"), seal: (text) => auth.seal(text), isBlocked: (email) => people.isBlocked(email),
+  });
 
   // Google's sign-in button is the only outside code allowed, and only when it is used.
   const google = (path: string) => (auth.required ? ` https://accounts.google.com/gsi/${path}` : "");
@@ -129,6 +134,13 @@ export function createApp(runner: SandboxRunner, dataDir = config.dataDir, auth 
       }
       const account = auth.fromCookies(req.headers.cookie);
       if (auth.required && !account) return refuse("401 Unauthorized");
+      if (req.url === WHITE_NOISE_PATH) {
+        return wss.handleUpgrade(req, socket, head, (ws) => {
+          ws.on("pong", () => missedPong.delete(ws));
+          if (account && people.isBlocked(account.email)) ws.close(CLOSE_BLOCKED, "Blocked");
+          else whiteNoise.connect(ws, account?.email ?? null);
+        });
+      }
       const id = /^\/ws\/([^/?]+)$/.exec(req.url ?? "")?.[1];
       const room = id ? await store.get(id) : null;
       if (!room) return refuse("404 Not Found");
@@ -164,6 +176,7 @@ export function createApp(runner: SandboxRunner, dataDir = config.dataDir, auth 
       clearInterval(heartbeat);
       await store.close();
       await people.close();
+      await whiteNoise.close();
       wss.close();
       await new Promise<void>((resolve) => {
         server.close(() => resolve());

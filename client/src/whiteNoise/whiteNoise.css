@@ -1,0 +1,66 @@
+/* White Noise, the hidden theme. Its own colours, whatever theme is underneath. */
+.wn {
+  --bg: #ffffffe0; --panel: #fff; --solid: #fff; --raised: #f1f1f3; --hover: #e7e7ea; --line: #c9c9cf;
+  --text: #3a3a40; --muted: #66666e; --accent: #77777f; --bad: #a33333; --placeholder: #707078;
+  position: fixed; inset: 0; z-index: 20; overflow: hidden; background: #fff; color: var(--text); color-scheme: light;
+}
+.wn button { border-radius: 999px; }
+.wn :focus-visible { outline-offset: 2px; }
+
+.wn-title { display: grid; place-content: center; justify-items: center; gap: 44px; }
+.wn-title h1 button, .wn-title h1 button:hover:not(:disabled) {
+  padding: 0 0.06em; border: 0; background: none; color: #33333a;
+  font: 100 clamp(84px, 15vw, 190px)/1 "Libre Franklin", "Helvetica Neue", sans-serif; letter-spacing: -0.04em;
+  text-shadow: 0 0 60px #0000001f;
+}
+.wn-start { min-width: 210px; padding: 15px 32px; background: #fff; font: 800 18px/1.4 "Libre Franklin", sans-serif; }
+.wn-start:hover { border-color: #77777f; }
+
+.wn-world { display: block; width: 100%; height: 100%; image-rendering: pixelated; touch-action: none; outline: none; }
+.wn-tags { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.wn-tag { position: absolute; left: 0; top: 0; padding: 1px 6px; background: #ffffffd9; color: #3a3a40; font-size: 13px; white-space: nowrap; }
+.wn-aim { position: absolute; left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px; background: #55555c99; pointer-events: none; }
+.wn-corner { position: absolute; top: 14px; right: 14px; display: flex; align-items: center; gap: 12px; }
+.wn-corner .sounds { padding: 4px 8px; background: var(--bg); }
+.wn-notes { position: absolute; top: 14px; left: 14px; display: grid; justify-items: start; gap: 6px; max-width: 60vw; pointer-events: none; }
+.wn-note { padding: 4px 10px; background: var(--bg); color: var(--muted); }
+.wn-middle { position: absolute; left: 50%; top: 50%; translate: -50% -50%; }
+.wn-use { position: absolute; left: 50%; top: 58%; translate: -50% 0; background: var(--bg); }
+
+/* A ruler that slides past a fixed mark: one line for each step, a long one for every tenth. */
+.wn-meter {
+  position: absolute; left: 50%; bottom: 18px; display: grid; justify-items: center; gap: 4px;
+  width: min(520px, 92vw); padding: 8px 12px; background: var(--bg); pointer-events: none;
+  translate: -50% 160%; transition: translate 0.7s;
+}
+.wn-meter.shown { translate: -50% 0; }
+.wn-meter strong { font-size: 24px; font-weight: 400; line-height: 1.2; }
+.wn-meter small { color: var(--muted); font-size: 12px; }
+.wn-ruler {
+  --slide: calc(50% + var(--depth, 0) * -8px);
+  position: relative; width: 100%; height: 18px; border-top: 1px solid var(--line);
+  background:
+    linear-gradient(90deg, #66666e 2px, transparent 0) var(--slide) 0 / 80px 14px repeat-x,
+    linear-gradient(90deg, #bcbcc4 1px, transparent 0) var(--slide) 0 / 8px 7px repeat-x;
+}
+.wn-ruler::after { content: ""; position: absolute; left: 50%; top: -5px; width: 2px; height: 22px; background: #d0453a; }
+
+.wn-stick { position: absolute; left: 24px; bottom: 120px; width: 120px; height: 120px; border: 1px solid var(--line); border-radius: 50%; background: #ffffff80; touch-action: none; }
+.wn-stick i { position: absolute; left: 50%; top: 50%; width: 48px; height: 48px; margin: -24px; border: 1px solid #77777f; border-radius: 50%; background: #fff; translate: calc(var(--x) * 46px) calc(var(--y) * 46px); pointer-events: none; }
+
+.wn-result {
+  position: absolute; inset: 0; display: grid; place-content: safe center; justify-items: center; gap: 12px;
+  padding: 20px; overflow: auto; background: #ffffffeb; text-align: center; animation: wn-in 0.6s;
+}
+.wn-result h2 { font: 100 clamp(56px, 10vw, 96px)/1 "Libre Franklin", sans-serif; letter-spacing: -0.03em; }
+.wn-result button { padding: 9px 20px; }
+.wn-result input { border-radius: 999px; padding: 9px 18px; }
+.wn-choices { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 8px; }
+.wn-result ol { width: min(360px, 88vw); margin: 4px 0; padding: 0; list-style: none; }
+.wn-result li { display: flex; justify-content: space-between; gap: 16px; padding: 3px 10px; }
+.wn-result li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wn-result li b { font-weight: 400; }
+.wn-result li.mine { background: #e9e9ee; }
+@keyframes wn-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .wn-meter { transition: none; } .wn-result { animation: none; } }
+@media (max-width: 640px) { .wn-notes { top: 64px; max-width: 92vw; } }

@@ -30,7 +30,7 @@ function NameField({ value, onChange }: { value: string; onChange(value: string)
   );
 }
 
-export function Landing({ site, savedName, onEnter }: { site: SiteConfig; savedName: string; onEnter(roomId: string, name: string): void }) {
+export function Landing({ site, savedName, onEnter, onSecret }: { site: SiteConfig; savedName: string; onEnter(roomId: string, name: string): void; onSecret(): void }) {
   const needsCode = site.needsRoomCode;
   const [name, setName] = useState(savedName);
   const [link, setLink] = useState("");
@@ -66,7 +66,7 @@ export function Landing({ site, savedName, onEnter }: { site: SiteConfig; savedN
     <main className="landing">
       <SoundToggle corner />
       <div className="card">
-        <h1><Logo /></h1>
+        <h1><Logo onSecret={onSecret} /></h1>
         <p className="lead">Write, compile and run Java together in one shared workspace.</p>
         <AccountLine account={site.account} />
         <NameField value={name} onChange={setName} />

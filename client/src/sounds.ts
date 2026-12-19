@@ -7,7 +7,7 @@ import bassUrl from "./assets/bass.mp3";
 import bubblesUrl from "./assets/bubbles.mp3";
 import furUrl from "./assets/fur.mp3";
 import gunsUrl from "./assets/guns.mp3";
-import { currentTheme, onThemeChange } from "./themes.ts";
+import { currentTheme, isHiddenTheme, onThemeChange } from "./themes.ts";
 
 export type Sound = "key" | "space" | "enter" | "delete" | "save";
 
@@ -292,7 +292,7 @@ const SPECIAL: Record<string, Sound> = { " ": "space", Enter: "enter", Backspace
 export function startKeySounds() {
   const onKey = (event: KeyboardEvent) => {
     const now = performance.now();
-    if (MODIFIERS.has(event.key) || now - lastKey < MIN_GAP_MS) return;
+    if (isHiddenTheme() || MODIFIERS.has(event.key) || now - lastKey < MIN_GAP_MS) return;
     lastKey = now;
     play(SPECIAL[event.key] ?? "key");
   };

@@ -85,6 +85,11 @@ export class Auth {
     return { email: address, name: typeof name === "string" ? name.trim().slice(0, 80) : "", isAdmin: this.isAdmin(address) };
   }
 
+  /** Signs text that is not a cookie. The colon cannot occur in a cookie's payload, so neither passes for the other. */
+  seal(text: string): string {
+    return this.sign(`seal:${text}`);
+  }
+
   private sign(payload: string): string {
     return createHmac("sha256", this.secret).update(payload).digest("base64url");
   }

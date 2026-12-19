@@ -2,7 +2,7 @@
  * The site's background sound, one per theme. Windows XP has bright early-2000s synths over a
  * summer meadow, Hello Kitty jazz piano in a café, Country folk songs of the Oregon Trail over
  * prairie crickets, Vaporwave a slowed-down tune in an empty mall, and Goth wind in cottonwood trees, with throat singing over it on the menu
- * pages, made in the browser from oscillators.
+ * pages, made in the browser from oscillators. The hidden White Noise theme has only a faint hum.
  */
 import countryUrl from "./assets/country-music.mp3";
 import kittyUrl from "./assets/kitty-music.mp3";
@@ -10,7 +10,7 @@ import vaporwaveUrl from "./assets/vaporwave-music.mp3";
 import windUrl from "./assets/wind.mp3";
 import xpUrl from "./assets/xp-music.mp3";
 import { ambienceLevel, audioContext, createSwitch, isMuted, maySound, output } from "./sounds.ts";
-import { currentTheme, onThemeChange, type ThemeId } from "./themes.ts";
+import { currentTheme, isHiddenTheme, onThemeChange, type ThemeId } from "./themes.ts";
 
 // People who had already turned sounds off do not get surprised by wind.
 export const ambienceSwitch = createSwitch("oops.ambience", !isMuted());
@@ -166,6 +166,27 @@ export function singPhrase(audio: BaseAudioContext, to: AudioNode, start: number
   });
 }
 
+/** White Noise: the sound of an empty building. Low notes that slowly beat, and a breath of air. */
+function createHum(audio: BaseAudioContext, to: AudioNode): GainNode {
+  const hum = gain(audio, 0);
+  for (const [frequency, volume] of [[55, 0.5], [55.23, 0.4], [110, 0.34], [110.37, 0.26], [165.1, 0.1], [220.2, 0.07]]) {
+    const voice = audio.createOscillator();
+    voice.frequency.value = frequency;
+    voice.connect(gain(audio, volume)).connect(hum);
+    voice.start();
+  }
+  const air = audio.createBuffer(1, audio.sampleRate * 6, audio.sampleRate);
+  const samples = air.getChannelData(0);
+  for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
+  const noise = audio.createBufferSource();
+  noise.buffer = air;
+  noise.loop = true;
+  noise.connect(filter(audio, "lowpass", 320, 0.4)).connect(gain(audio, 0.5)).connect(hum);
+  noise.start();
+  hum.connect(to);
+  return hum;
+}
+
 // --------------------------------------------------------------- playing it
 
 /** Music steps back while people write code. Goth's menu has quieter wind, so the singing is in front. */
@@ -177,7 +198,8 @@ const VOLUME: Record<ThemeId, Record<Scene, number>> = {
   vaporwave: { menu: 2.4, workspace: 1.6 },
 };
 const CHANT_VOLUME = 1.35;
-const isChanting = () => scene === "menu" && currentTheme().id === "goth";
+const HUM_VOLUME = 0.045;
+const isChanting = () => !isHiddenTheme() && scene === "menu" && currentTheme().id === "goth";
 
 interface Player {
   audio: AudioContext;
@@ -185,6 +207,8 @@ interface Player {
   /** The recording now playing, or on its way. */
   bed: { theme: ThemeId; volume: GainNode; source: AudioBufferSourceNode | null } | null;
   chant: GainNode;
+  /** Made when first needed. */
+  hum: GainNode | null;
   hall: AudioNode;
 }
 
@@ -202,7 +226,7 @@ function build(audio: AudioContext): Player {
   master.connect(output(audio, "ambience"));
   const chant = gain(audio, 0);
   chant.connect(master);
-  return { audio, master, bed: null, chant, hall: createHall(audio, chant) };
+  return { audio, master, bed: null, chant, hum: null, hall: createHall(audio, chant) };
 }
 
 /** Fades out the last theme's recording and brings in this one's. Fetched only once sound is really playing, so people who keep it off never download it. */
@@ -230,7 +254,8 @@ function changeBed(player: Player, theme: ThemeId) {
       () => void setTimeout(start, RETRY_MS),
     );
   };
-  start();
+  // Not at once, so that clicking through the themes does not download them all.
+  setTimeout(start, 350);
 }
 
 function update() {
@@ -246,9 +271,12 @@ function update() {
     const now = audio.currentTime;
     master.gain.setTargetAtTime(wanted() ? 1 : 0, now, wanted() ? 0.9 : 0.2);
     const theme = currentTheme().id;
-    if (player.bed?.theme !== theme && wanted()) changeBed(player, theme);
+    const isHidden = isHiddenTheme();
+    if (player.bed?.theme !== theme && wanted() && !isHidden) changeBed(player, theme);
     const bed = player.bed;
-    bed?.volume.gain.setTargetAtTime(bed.theme === theme ? VOLUME[theme][scene] : 0, now, 1);
+    bed?.volume.gain.setTargetAtTime(bed.theme === theme && !isHidden ? VOLUME[theme][scene] : 0, now, 1);
+    if (isHidden) player.hum ??= createHum(audio, master);
+    player.hum?.gain.setTargetAtTime(isHidden ? HUM_VOLUME : 0, now, isHidden ? 2 : 0.4);
     chant.gain.setTargetAtTime(isChanting() ? CHANT_VOLUME : 0, now, 0.7);
     if (isChanting() && wanted() && nextPhrase < now + 2) {
       nextPhrase = Math.max(nextPhrase, now + 0.3);
