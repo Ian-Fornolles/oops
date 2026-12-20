@@ -480,9 +480,10 @@ button.logo:active { translate: 1px 1px; }
 :root[data-theme="matrix"] .logo-mark { color: #f4fff6; }
 
 /* Glacial's and Steampunk's logos are drawings. */
-.logo-drawn { display: block; width: auto; height: min(98px, 19.5vw); filter: drop-shadow(0 3px 4px #0003); }
+/* A logo is never wider than its card. */
+.logo-drawn { display: block; width: auto; height: auto; max-width: 100%; max-height: 98px; filter: drop-shadow(0 3px 4px #0003); }
 .toolbar .logo:has(.logo-drawn) { margin-block: 0; }
-.toolbar .logo-drawn { height: 40px; }
+.toolbar .logo-drawn { height: 40px; max-width: none; }
 .phone .toolbar .logo-drawn { height: 36px; }
 
 /* The right letter in the right number of pixels, with a block of shadow. */
