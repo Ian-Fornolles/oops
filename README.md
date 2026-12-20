@@ -158,17 +158,19 @@ Accounts in `ADMIN_EMAILS` get a Visitors tab with the email, display name and e
 
 Admins can block an account from every room, which also disconnects it at once. Those blocks live in the same file, so on a host that loses its disk, such as Render's free plan, put lasting ones in `BLOCKED_EMAILS`. A block stops one Google account: someone with another account and a room link can still enter. Admins cannot be blocked.
 
+Admins also get a Themes tab, whose buttons change the theme of everyone who is in that room at that moment. It is an ordinary theme change: people can click the logo again afterwards.
+
 ### Themes
 
-Clicking the logo moves to the next theme: Windows XP (the one new visitors get), Hello Kitty, Goth, Country, Vaporwave, Matrix, Glacial, GameBoy, then Steampunk. The choice is kept in that browser only. `client/src/themes.ts` lists them; each has
+Clicking the logo moves to the next theme: Windows XP (the one new visitors get), Hello Kitty, Goth, Country, Vaporwave, Matrix, Glacial, GameBoy, Steampunk, Ukiyo-e, then Blueprint. The choice is kept in that browser only. `client/src/themes.ts` lists them; each has
 
 - colours, in `client/src/styles.css` (Goth's are the defaults) and, for code, in `client/src/monacoSetup.ts`
-- artwork in `client/src/assets`: a looping video and its first frame, played by `client/src/background.ts`; for Matrix digital rain, drawn by `client/src/rain.ts` in the same font as the rest of that theme; for Country a painting, with leaves blown over it by `client/src/leaves.ts`; for Glacial a photo and for Steampunk a pixel city, with snow, fog and steam over them by `client/src/scenery.ts`; for GameBoy a pixel landscape; for Hello Kitty an animated GIF and a still for people who ask for less motion
+- artwork in `client/src/assets`: a looping video and its first frame, played by `client/src/background.ts`; for Matrix digital rain, drawn by `client/src/rain.ts` in the same font as the rest of that theme; for Country a painting, with leaves blown over it by `client/src/leaves.ts`; for Glacial a photo and for Steampunk a pixel city, with snow, fog and steam over them by `client/src/scenery.ts`; for GameBoy a pixel landscape; for Ukiyo-e Hokusai's Great Wave and for Blueprint a drafting grid; for Hello Kitty an animated GIF and a still for people who ask for less motion
 - background sound, in `client/src/ambience.ts`
 - key sounds, in `client/src/sounds.ts`
 - a small surprise that turns up now and then, in `client/src/eggs`. `Eggs.tsx` says how often: the more it asks of people, the rarer it is
 
-Glacial, GameBoy and Steampunk have no sound files: `synths.ts` makes their key, button, Run and Clear sounds, and `music.ts` composes their background music in the browser.
+Glacial, GameBoy, Steampunk, Ukiyo-e and Blueprint have no sound files: `synths.ts` makes their key, button, Run and Clear sounds, and `music.ts` composes their background music in the browser.
 
 | Theme | Surprise |
 | --- | --- |
@@ -181,6 +183,10 @@ Glacial, GameBoy and Steampunk have no sound files: `synths.ts` makes their key,
 | Glacial | Icicles that slowly form along the top. Click to break them, or they fall |
 | GameBoy | Nothing pops up: the tiny handheld in the settings opens a falling blocks game (`client/src/blocks`), with keys, buttons or swipes |
 | Steampunk | A loose gear rolls by. It can be picked up and thrown |
+| Ukiyo-e | The sea of the print rises and rolls across the page |
+| Blueprint | Home-made models are let down on strings. They can be flicked |
+
+Blueprint's models, and those on the admins' theme buttons, are drawn by the small 3D kit in `client/src/papercraft`.
 
 The settings turn surprises off. People who ask their device for less motion get only those that keep still.
 

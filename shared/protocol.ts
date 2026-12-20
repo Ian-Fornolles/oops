@@ -119,7 +119,8 @@ export type ClientControl =
   | { type: "eof" }
   | { type: "clear" }
   /** Admins only. */
-  | { type: "block" | "unblock"; email: string };
+  | { type: "block" | "unblock"; email: string }
+  | { type: "theme"; theme: string };
 
 export type ServerControl =
   | { type: "hello"; runner: RunnerInfo; status: RunStatus; console: ConsoleEntry[]; problems: Problem[] }
@@ -128,6 +129,8 @@ export type ServerControl =
   | { type: "problems"; problems: Problem[] }
   | { type: "clear" }
   | { type: "visitors"; visitors: Visitor[]; blocked: BlockedAccount[] }
+  /** An admin changed the look of everyone's page. */
+  | { type: "theme"; theme: string }
   | { type: "ping" }
   | { type: "notice"; message: string };
 

@@ -371,6 +371,13 @@ export class Room {
         if (problem) this.sendControl(conn, { type: "notice", message: problem });
         return;
       }
+      case "theme": {
+        // Only passed on: the browsers know which themes there are.
+        const problem = !conn.account?.isAdmin ? "Only admins can do that." : /^[a-z]{1,20}$/.test(String(message.theme)) ? null : "There is no such theme.";
+        if (problem) this.sendControl(conn, { type: "notice", message: problem });
+        else this.sendControl("all", { type: "theme", theme: String(message.theme) });
+        return;
+      }
       case "clear":
         this.pendingOutput = [];
         this.console = [];

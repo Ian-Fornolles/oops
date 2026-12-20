@@ -5,6 +5,7 @@ import type { RoomSession } from "../collab/session.ts";
 import { BarHearts } from "./BarHearts.tsx";
 import { BackupsPanel } from "./BackupsPanel.tsx";
 import { DownIcon, UpIcon } from "./icons.tsx";
+import { ThemesPanel } from "./ThemesPanel.tsx";
 import { VisitorsPanel } from "./VisitorsPanel.tsx";
 
 const OUTCOMES: Record<RunOutcome["kind"], { label: string; tone: "good" | "bad" | "muted" }> = {
@@ -41,7 +42,7 @@ interface Props {
 
 export function ConsolePanel({ session, onOpenProblem, fold }: Props) {
   const { console: entries, problems, run, connection, visitors } = useRoomState(session);
-  const [tab, showTab] = useState<"console" | "problems" | "backups" | "visitors">("console");
+  const [tab, showTab] = useState<"console" | "problems" | "backups" | "visitors" | "themes">("console");
   const setTab = (next: typeof tab) => {
     if (fold) fold.set(!fold.isOpen || next !== tab);
     showTab(next);
@@ -72,6 +73,7 @@ export function ConsolePanel({ session, onOpenProblem, fold }: Props) {
               Visitors<span className="count plain">{visitors.list.length}</span>
             </button>
           )}
+          {visitors && <button role="tab" aria-selected={tab === "themes"} onClick={() => setTab("themes")}>Themes</button>}
         </div>
         <span className={`run-status ${status.tone}`} role="status">{status.label}</span>
         <button className="link" disabled={!entries.length} onClick={() => session.control({ type: "clear" })}>Clear for everyone</button>
@@ -85,6 +87,7 @@ export function ConsolePanel({ session, onOpenProblem, fold }: Props) {
       {isOpen && tab === "problems" && <Problems problems={problems} onOpen={onOpenProblem} />}
       {isOpen && tab === "backups" && <BackupsPanel session={session} />}
       {isOpen && tab === "visitors" && visitors && <VisitorsPanel session={session} visitors={visitors.list} blocked={visitors.blocked} />}
+      {isOpen && tab === "themes" && visitors && <ThemesPanel session={session} disabled={connection !== "online"} />}
       {run.phase === "running" && <InputLine session={session} disabled={connection !== "online"} />}
     </section>
   );

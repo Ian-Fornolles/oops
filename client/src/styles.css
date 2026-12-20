@@ -267,7 +267,7 @@
   --title: "Press Start 2P", "Departure Mono", monospace;
   color-scheme: light;
 }
-:root[data-theme="gameboy"] :is(.toolbar, .status-bar, .editor-host, .editor-empty, .output, .problems, .visitors, .backups, .input-line, .file.active, .tab.active) {
+:root[data-theme="gameboy"] :is(.toolbar, .status-bar, .editor-host, .editor-empty, .output, .problems, .visitors, .themes, .backups, .input-line, .file.active, .tab.active) {
   --bg: #0f380f;
   --panel: #0f380f;
   --solid: #0f380f;
@@ -324,6 +324,94 @@
   font-size: 14px;
 }
 
+/* Ukiyo-e: ink on washi paper, under bars of Prussian blue. */
+:root[data-theme="ukiyoe"] {
+  --bg: #f5eee0f0;
+  --panel: #efe6d5f5;
+  --solid: #efe6d5;
+  --raised: #f9f3e6;
+  --hover: #e0cfae;
+  --line: #132230;
+  --text: #132230;
+  --muted: #574631;
+  --accent: #b0321f;
+  --sun: #7a4a00;
+  --good: #2c5a2a;
+  --bad: #a32a18;
+  --info: #1b4b72;
+  --danger: #b0321f;
+  --danger-hover: #c83e2b;
+  --primary: #1b4b72;
+  --primary-hover: #26608f;
+  --on-primary: #fdf6e6;
+  --placeholder: #6b5a44;
+  --row: #c8a98466;
+  --row-active: #dcc5a2;
+  --confirm: #f2cdbf;
+  --shadow: #0b2d4866;
+  --page: #e8d9ba;
+  --mono: "JetBrains Mono", "Cascadia Code", Consolas, "SF Mono", Menlo, monospace;
+  --ui: "Shippori Mincho", "Hiragino Mincho ProN", "Yu Mincho", Georgia, serif;
+  --title: "Shippori Mincho", Georgia, serif;
+  color-scheme: light;
+  font-size: 14px;
+  font-weight: 600;
+}
+:root[data-theme="ukiyoe"] :is(.toolbar, .status-bar, .console) {
+  --bg: #0b2d48f2;
+  --panel: #0b2d48;
+  --solid: #0b2d48;
+  --raised: #1b4b72;
+  --hover: #28618f;
+  --line: #c8a984;
+  --text: #f7efdf;
+  --muted: #dccbae;
+  --accent: #f0a184;
+  --sun: #ffd98a;
+  --good: #bfe0b0;
+  --bad: #ffb8a6;
+  --info: #a9d4e6;
+  --placeholder: #b9ab93;
+  --row: #1b4b7299;
+  --row-active: #1b4b72;
+  --confirm: #5c2219;
+  color: var(--text);
+  color-scheme: dark;
+}
+
+/* Blueprint: white lines on cyanotype paper. */
+:root[data-theme="blueprint"] {
+  --bg: #003f9eeb;
+  --panel: #0047abf0;
+  --solid: #0047ab;
+  --raised: #0a58c8;
+  --hover: #0d6efd;
+  --line: #ffffffb3;
+  --text: #ffffff;
+  --muted: #cfe9ff;
+  --accent: #a8e6ff;
+  --sun: #ffe27a;
+  --good: #b8ffd0;
+  --bad: #ffcabf;
+  --info: #a8e6ff;
+  --danger: #b3261e;
+  --danger-hover: #cb372e;
+  --primary: #ffffff;
+  --primary-hover: #d3f1ff;
+  --on-primary: #003a8c;
+  --placeholder: #a9cdf5;
+  --row: #0d6efd80;
+  --row-active: #0d6efd;
+  --confirm: #6b1c3a;
+  --shadow: #00235c99;
+  --page: #0a62f5;
+  --mono: "JetBrains Mono", "Cascadia Code", Consolas, "SF Mono", Menlo, monospace;
+  --ui: "Share Tech Mono", "JetBrains Mono", Consolas, monospace;
+  --title: "Share Tech Mono", monospace;
+  color-scheme: dark;
+  font-size: 14px;
+}
+
 /* For most themes, the video's first frame; background.ts plays the rest over it. */
 body::before {
   content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
@@ -338,6 +426,8 @@ body::before {
 :root[data-theme="matrix"] body::before { background: radial-gradient(#04210e, #010602 75%); }
 :root[data-theme="glacial"] body::before { background-image: url("./assets/glacial.webp"); }
 :root[data-theme="gameboy"] body::before { background-image: url("./assets/gameboy.png"); image-rendering: pixelated; }
+:root[data-theme="ukiyoe"] body::before { background-image: url("./assets/ukiyoe.webp"); background-position: 30% 50%; }
+:root[data-theme="blueprint"] body::before { background-image: url("./assets/blueprint.webp"); }
 /* scenery.ts lets steam out of its chimneys, so this position is there too. */
 :root[data-theme="steampunk"] body::before { background-image: url("./assets/steampunk.webp"); background-position: 80% 50%; image-rendering: pixelated; }
 @media (prefers-reduced-motion: reduce) {
@@ -430,6 +520,8 @@ input::placeholder { color: var(--placeholder); }
 :root[data-theme="glacial"] .channel input::-webkit-slider-thumb { border-radius: 5px; }
 :root[data-theme="gameboy"] .channel input { --thumb: #7d1445; }
 :root[data-theme="steampunk"] .channel input { --thumb: linear-gradient(#f6dd8a, #a67c1f); }
+:root[data-theme="ukiyoe"] .channel input { --thumb: #c83e2b; }
+:root[data-theme="blueprint"] .channel input { --thumb: #ffffff; }
 .sound.off { opacity: 0.65; }
 .recent { display: grid; gap: 6px; padding-top: 16px; border-top: 1px solid var(--line); min-width: 0; }
 .recent h2 { font: inherit; color: var(--muted); }
@@ -444,6 +536,9 @@ input::placeholder { color: var(--placeholder); }
 
 /* Beside the skull when there is room, not over it. */
 @media (min-width: 960px) { .landing { justify-items: start; padding-left: 4vw; } .card { width: min(400px, 33vw); } }
+
+/* The wave is on the left of its picture, so there the card keeps to the right. */
+@media (min-width: 960px) { :root[data-theme="ukiyoe"] .landing { justify-items: end; padding: 24px 4vw; } }
 
 /* The logo, which changes the theme */
 button.logo, .card h1 button.logo { position: relative; display: inline-block; padding: 0; border: 0; background-color: transparent; }
@@ -486,12 +581,18 @@ button.logo:active { translate: 1px 1px; }
 @keyframes logo-tag { 50% { translate: 0 -4px; } }
 @media (prefers-reduced-motion: reduce) { .logo-tag { animation: none; } }
 
-/* Glacial's and Steampunk's logos are drawings. */
+/* The logos of Glacial, Steampunk, Ukiyo-e and Blueprint are drawings. */
 /* A logo is never wider than its card. */
 .logo-drawn { display: block; width: auto; height: auto; max-width: 100%; max-height: 98px; filter: drop-shadow(0 3px 4px #0003); }
 .toolbar .logo:has(.logo-drawn) { margin-block: 0; }
 .toolbar .logo-drawn { height: 40px; max-width: none; }
 .phone .toolbar .logo-drawn { height: 36px; }
+/* Ink needs paper under it. */
+:root[data-theme="ukiyoe"] .toolbar .logo { padding: 2px 7px; background: #efe6d5; box-shadow: 0 0 0 1px #132230, 0 0 0 3px #efe6d5, 0 0 0 4px #132230; }
+:root[data-theme="ukiyoe"] .toolbar .logo-drawn { height: 32px; filter: none; }
+:root[data-theme="ukiyoe"] .phone .toolbar .logo-drawn { height: 27px; }
+:root[data-theme="blueprint"] .toolbar .logo-drawn { height: 46px; }
+:root[data-theme="blueprint"] .phone .toolbar .logo-drawn { height: 38px; }
 
 /* The right letter in the right number of pixels, with a block of shadow. */
 :root[data-theme="gameboy"] .card h1 { font-size: 48px; }
@@ -612,6 +713,11 @@ button.logo:active { translate: 1px 1px; }
 .visitors li { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 4px 0; }
 .visitors small { color: var(--muted); font-size: 12px; }
 .visitors .left { color: var(--muted); }
+.themes { flex: 1; min-height: 0; overflow: auto; background: var(--bg); padding: 8px 12px 14px; }
+.themes p { color: var(--muted); font-size: 12px; padding-bottom: 8px; }
+.theme-models { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; }
+.theme-models .theme-model { flex-direction: column; gap: 2px; min-width: 0; padding: 6px 4px 7px; }
+.theme-model canvas { max-width: 100%; object-fit: contain; pointer-events: none; }
 .backups { flex: 1; min-height: 0; overflow: auto; background: var(--bg); }
 .backups form { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--line); }
 .backups form input { width: 220px; background: var(--panel); }
@@ -878,3 +984,57 @@ button.logo:active { translate: 1px 1px; }
 :root[data-theme="steampunk"] :is(input:not([type="range"]), select) { border-radius: 3px; background-color: #1a100a; }
 :root[data-theme="steampunk"] .input-line input { background: none; }
 :root[data-theme="steampunk"] .output { font-size: 14px; }
+
+/* Ukiyo-e: bars printed with the wave pattern, and panels framed like the title in the corner of the print. */
+:root[data-theme="ukiyoe"] {
+  --waves: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='20'%3E%3Cg fill='%230b2d48' stroke='%231b4b72'%3E%3Ccircle cx='0' cy='0' r='20'/%3E%3Ccircle cx='0' cy='0' r='14.5'/%3E%3Ccircle cx='0' cy='0' r='9'/%3E%3Ccircle cx='0' cy='0' r='3.5'/%3E%3Ccircle cx='40' cy='0' r='20'/%3E%3Ccircle cx='40' cy='0' r='14.5'/%3E%3Ccircle cx='40' cy='0' r='9'/%3E%3Ccircle cx='40' cy='0' r='3.5'/%3E%3Ccircle cx='20' cy='10' r='20'/%3E%3Ccircle cx='20' cy='10' r='14.5'/%3E%3Ccircle cx='20' cy='10' r='9'/%3E%3Ccircle cx='20' cy='10' r='3.5'/%3E%3Ccircle cx='0' cy='20' r='20'/%3E%3Ccircle cx='0' cy='20' r='14.5'/%3E%3Ccircle cx='0' cy='20' r='9'/%3E%3Ccircle cx='0' cy='20' r='3.5'/%3E%3Ccircle cx='40' cy='20' r='20'/%3E%3Ccircle cx='40' cy='20' r='14.5'/%3E%3Ccircle cx='40' cy='20' r='9'/%3E%3Ccircle cx='40' cy='20' r='3.5'/%3E%3Ccircle cx='20' cy='30' r='20'/%3E%3Ccircle cx='20' cy='30' r='14.5'/%3E%3Ccircle cx='20' cy='30' r='9'/%3E%3Ccircle cx='20' cy='30' r='3.5'/%3E%3C/g%3E%3C/svg%3E");
+  --washi: repeating-linear-gradient(93deg, #c8a98414 0 1px, #0000 1px 5px), repeating-linear-gradient(2deg, #a8834f12 0 1px, #0000 1px 7px);
+}
+:root[data-theme="ukiyoe"] :is(.card, .settings-panel) { border: 2px solid #132230; outline: 1px solid #132230; outline-offset: -8px; background: var(--washi), var(--solid); box-shadow: 0 0 0 4px #efe6d5, 0 0 0 5px #132230, 10px 12px 0 2px #0b2d4859; }
+:root[data-theme="ukiyoe"] .card { padding: 30px; }
+:root[data-theme="ukiyoe"] .settings-panel { padding: 22px; }
+:root[data-theme="ukiyoe"] .toolbar .settings-panel { border-color: #c8a984; outline-color: #c8a984; background: var(--solid); box-shadow: 8px 8px 0 #0b2d4866; }
+:root[data-theme="ukiyoe"] .toolbar { background: var(--waves); border-bottom: 3px solid #c83e2b; box-shadow: 0 1px #efe6d5; }
+:root[data-theme="ukiyoe"] .status-bar { background: linear-gradient(#0b2d48d9, #0b2d48d9), var(--waves); border-top: 1px solid #c8a984; }
+:root[data-theme="ukiyoe"] :is(.explorer, .tabs) { background: var(--washi), var(--panel); }
+:root[data-theme="ukiyoe"] .explorer > header { margin: 0 8px; padding: 9px 2px 6px; border-bottom: 3px double #132230; }
+:root[data-theme="ukiyoe"] .explorer h2 { font: 800 18px/1.3 var(--ui); }
+:root[data-theme="ukiyoe"] .explorer h3 { font-weight: 600; }
+:root[data-theme="ukiyoe"] .console > header { background: linear-gradient(#1b4b72, #0f3655); }
+:root[data-theme="ukiyoe"] :is(.resize-x, .resize-y) { border: 0; background: #132230; }
+:root[data-theme="ukiyoe"] :is(.resize-x, .resize-y):hover { background: #c83e2b; }
+:root[data-theme="ukiyoe"] .tab.active { box-shadow: inset 0 3px #c83e2b; }
+:root[data-theme="ukiyoe"] .file.active { box-shadow: inset 4px 0 #c83e2b; }
+:root[data-theme="ukiyoe"] button:not(.wn:not(.dream) button, .recent li button, .blocks button, .egg button, .icon, .link, .logo, [role="tab"], .file-open, .primary, .danger) { border-width: 1.5px; border-radius: 2px; box-shadow: 2px 2px 0 #0b2d4859; }
+:root[data-theme="ukiyoe"] button:not(.wn:not(.dream) button, .recent li button, .blocks button, .egg button, .icon, .link, .logo, [role="tab"], .file-open, .primary, .danger):hover:not(:disabled) { border-color: var(--accent); }
+:root[data-theme="ukiyoe"] button:not(.wn:not(.dream) button, .recent li button, .blocks button, .egg button, .icon, .link, .logo, [role="tab"], .file-open, .primary, .danger):active:not(:disabled) { translate: 1px 1px; box-shadow: 1px 1px 0 #0b2d4859; }
+:root[data-theme="ukiyoe"] button:is(.primary, .danger) { border: 1.5px solid #132230; border-radius: 2px; }
+:root[data-theme="ukiyoe"] button.settings-button { border-color: #c8a984; background: #efe6d5; box-shadow: 0 0 0 1px #132230; }
+:root[data-theme="ukiyoe"] .settings-button svg { transition: rotate 0.25s; }
+:root[data-theme="ukiyoe"] .settings-button:is(:hover, [aria-expanded="true"]) svg { rotate: -7deg; }
+:root[data-theme="ukiyoe"] .toast { border: 2px solid #132230; outline: 1px solid #132230; outline-offset: -6px; padding: 12px 20px; }
+
+/* Blueprint: every panel is a sheet of drafting paper, with a double frame where a drawing has one. */
+:root[data-theme="blueprint"] {
+  --grid: linear-gradient(#a8e6ff2e 1px, #0000 1px) 0 0 / 80px 80px, linear-gradient(90deg, #a8e6ff2e 1px, #0000 1px) 0 0 / 80px 80px, linear-gradient(#a8e6ff14 1px, #0000 1px) 0 0 / 16px 16px, linear-gradient(90deg, #a8e6ff14 1px, #0000 1px) 0 0 / 16px 16px;
+}
+:root[data-theme="blueprint"] :is(.card, .settings-panel) { border: 2px solid #fff; outline: 1px solid #a8e6ff; outline-offset: -9px; background: var(--grid), #0047abeb; box-shadow: 0 14px 36px #00235c99; }
+:root[data-theme="blueprint"] .card { padding: 28px 28px 40px; position: relative; }
+:root[data-theme="blueprint"] .settings-panel { padding: 22px; background: var(--grid), #0047ab; }
+/* The title block that every drawing has in its corner. */
+:root[data-theme="blueprint"] .card::after { content: "SHEET 01 | SCALE 1:1" / ""; position: absolute; right: 7px; bottom: 7px; padding: 3px 9px; border: solid #a8e6ff; border-width: 1px 0 0 1px; color: #cfe9ff; font-size: 12px; line-height: 1.2; }
+:root[data-theme="blueprint"] .toolbar { background: var(--grid), linear-gradient(90deg, #0047ab, #0a5cd6 50%, #0047ab); border-bottom: 2px solid #fff; }
+:root[data-theme="blueprint"] .status-bar { background: #003a8c; border-top: 1px solid #fff; }
+:root[data-theme="blueprint"] .explorer { background: var(--grid), var(--panel); }
+:root[data-theme="blueprint"] .explorer > header { border-bottom: 1px dashed #a8e6ff; }
+:root[data-theme="blueprint"] .explorer h2 { text-transform: uppercase; letter-spacing: 0.08em; }
+:root[data-theme="blueprint"] :is(.editor-host, .output, .problems, .backups, .visitors, .themes) { background: var(--grid), var(--bg); }
+:root[data-theme="blueprint"] :is(.tabs, .console > header) { background: #003a8c; }
+:root[data-theme="blueprint"] .tab.active { background: #0a58c8; box-shadow: inset 0 2px #ffe27a; }
+:root[data-theme="blueprint"] .file.active { box-shadow: inset 3px 0 #ffe27a; }
+:root[data-theme="blueprint"] :is(.resize-x, .resize-y):hover { background: #a8e6ff; }
+:root[data-theme="blueprint"] button:not(.wn:not(.dream) button, .recent li button, .blocks button, .egg button, .icon, .link, .logo, [role="tab"], .file-open, .primary, .danger) { border: 1px solid #fff; }
+:root[data-theme="blueprint"] button:not(.wn:not(.dream) button, .recent li button, .blocks button, .egg button, .icon, .link, .logo, [role="tab"], .file-open, .primary, .danger):hover:not(:disabled) { outline: 1px dashed #a8e6ff; outline-offset: 2px; }
+:root[data-theme="blueprint"] button.primary { border-color: #fff; }
+:root[data-theme="blueprint"] button.settings-button { color: #fff; }
+:root[data-theme="blueprint"] .toast { border: 1px solid #fff; background: #003a8c; }

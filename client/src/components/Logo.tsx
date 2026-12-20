@@ -1,6 +1,8 @@
 import { useRef, useSyncExternalStore } from "react";
+import blueprintUrl from "../assets/blueprint-logo.svg";
 import glacialUrl from "../assets/glacial-logo.svg";
 import steampunkUrl from "../assets/steampunk-logo.svg";
+import ukiyoeUrl from "../assets/ukiyoe-logo.svg";
 import { changeTheme, currentTheme, hasChangedTheme, nextTheme, onThemeChange, type ThemeId } from "../themes.ts";
 
 export const useTheme = () => useSyncExternalStore(onThemeChange, currentTheme);
@@ -15,8 +17,8 @@ const Bow = () => (
   </svg>
 );
 
-/** Themes whose logo is a drawing. The letters in them are outlines of Germania One and Elsie Swash Caps. */
-const DRAWN: Partial<Record<ThemeId, string>> = { glacial: glacialUrl, steampunk: steampunkUrl };
+/** Themes whose logo is a drawing. The letters in them are outlines of Germania One, Elsie Swash Caps, Potta One and Chakra Petch. */
+const DRAWN: Partial<Record<ThemeId, string>> = { glacial: glacialUrl, steampunk: steampunkUrl, ukiyoe: ukiyoeUrl, blueprint: blueprintUrl };
 
 const SECRET_CLICKS = 20;
 const SECRET_PAUSE_MS = 10_000;

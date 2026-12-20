@@ -323,10 +323,80 @@ editor.defineTheme("steampunk", {
   },
 });
 
+editor.defineTheme("ukiyoe", {
+  base: "vs",
+  inherit: true,
+  rules: [
+    { token: "keyword", foreground: "a32a18", fontStyle: "bold" },
+    { token: "string", foreground: "4a5a12" },
+    { token: "number", foreground: "7a4a00" },
+    { token: "comment", foreground: "6b5a44", fontStyle: "italic" },
+    { token: "annotation", foreground: "6a2f6e" },
+  ],
+  colors: {
+    "editor.background": "#00000000",
+    "editorGutter.background": "#00000000",
+    "editorStickyScroll.background": "#f3ebdb",
+    "editorStickyScrollGutter.background": "#f3ebdb",
+    "editor.foreground": "#132230",
+    "editor.lineHighlightBackground": "#1b4b721c",
+    "editor.lineHighlightBorder": "#00000000",
+    "editor.selectionBackground": "#8fb4c499",
+    "editorLineNumber.foreground": "#75624a",
+    "editorLineNumber.activeForeground": "#132230",
+    "editorCursor.foreground": "#c83e2b",
+    "editorWidget.background": "#f3ebdb",
+    "editorWidget.border": "#132230",
+    "editorSuggestWidget.foreground": "#132230",
+    "editorSuggestWidget.selectedBackground": "#c5d6da",
+    "editorSuggestWidget.selectedForeground": "#0b2d48",
+    "editorSuggestWidget.highlightForeground": "#a32a18",
+    "editorSuggestWidget.focusHighlightForeground": "#a32a18",
+    "editorBracketHighlight.foreground1": "#132230",
+    "editorBracketHighlight.foreground2": "#1b4b72",
+    "editorBracketHighlight.foreground3": "#8a4a12",
+  },
+});
+
+editor.defineTheme("blueprint", {
+  base: "vs-dark",
+  inherit: true,
+  rules: [
+    { token: "keyword", foreground: "ffe27a", fontStyle: "bold" },
+    { token: "string", foreground: "b8ffd0" },
+    { token: "number", foreground: "ffc9a3" },
+    { token: "comment", foreground: "9cc9f5", fontStyle: "italic" },
+    { token: "annotation", foreground: "ffc4ee" },
+  ],
+  colors: {
+    "editor.background": "#00000000",
+    "editorGutter.background": "#00000000",
+    "editorStickyScroll.background": "#003a8c",
+    "editorStickyScrollGutter.background": "#003a8c",
+    "editor.foreground": "#ffffff",
+    "editor.lineHighlightBackground": "#a8e6ff24",
+    "editor.lineHighlightBorder": "#00000000",
+    "editor.selectionBackground": "#0d6efdb3",
+    "editorLineNumber.foreground": "#9cc9f5",
+    "editorLineNumber.activeForeground": "#ffffff",
+    "editorCursor.foreground": "#ffe27a",
+    "editorWidget.background": "#003a8c",
+    "editorWidget.border": "#a8e6ff",
+    "editorSuggestWidget.foreground": "#ffffff",
+    "editorSuggestWidget.selectedBackground": "#0d5fdb",
+    "editorSuggestWidget.selectedForeground": "#ffffff",
+    "editorSuggestWidget.highlightForeground": "#ffe27a",
+    "editorSuggestWidget.focusHighlightForeground": "#ffe27a",
+    "editorBracketHighlight.foreground1": "#ffffff",
+    "editorBracketHighlight.foreground2": "#a8e6ff",
+    "editorBracketHighlight.foreground3": "#ffe27a",
+  },
+});
+
 const FALLBACKS = "'Cascadia Code', Consolas, 'SF Mono', Menlo, monospace";
 
 /** Matrix writes code in the font of its rain, with a terminal's block for a cursor. Country and Steampunk have a typewriter. */
-const FONTS: Partial<Record<ThemeId, string>> = { matrix: "M PLUS 1 Code", country: "Courier Prime", glacial: "JetBrains Mono", steampunk: "Courier Prime" };
+const FONTS: Partial<Record<ThemeId, string>> = { matrix: "M PLUS 1 Code", country: "Courier Prime", glacial: "JetBrains Mono", steampunk: "Courier Prime", ukiyoe: "JetBrains Mono", blueprint: "JetBrains Mono" };
 const themeOptions = (): editor.IEditorOptions => {
   const { id } = currentTheme();
   const isTerminal = id === "matrix";

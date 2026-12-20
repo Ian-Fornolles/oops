@@ -1,7 +1,7 @@
 /**
  * Small sounds for each key, and one when code is saved. Goth's and Matrix's are synthesized; Windows XP
  * has recorded bubbles, Hello Kitty a hand stroking fur, Country gunfire from old westerns, and
- * Vaporwave low synth bass. Those of Glacial, GameBoy and Steampunk are in synths.ts. The page's shared output, with its volume controls, is here too.
+ * Vaporwave low synth bass. Those of the themes after Matrix are in synths.ts. The page's shared output, with its volume controls, is here too.
  */
 import bassUrl from "./assets/bass.mp3";
 import bubblesUrl from "./assets/bubbles.mp3";

@@ -6,7 +6,7 @@ import type { ThemeId } from "../themes.ts";
 import { useTheme } from "./Logo.tsx";
 
 /** What opens the settings looks like something from each theme. */
-const FACES: Record<ThemeId, ReactNode> = {
+export const FACES: Record<ThemeId, ReactNode> = {
   // Four panes, like the button in the corner of every old desktop
   xp: <g transform="skewY(-6) translate(0 1.5)"><path fill="#f0653a" d="M2 3h6v6H2z" /><path fill="#8fd14a" d="M10 3h6v6h-6z" /><path fill="#5fb4ff" d="M2 11h6v6H2z" /><path fill="#ffd24a" d="M10 11h6v6h-6z" /></g>,
   // A paw
@@ -25,6 +25,10 @@ const FACES: Record<ThemeId, ReactNode> = {
   gameboy: <g fill="currentColor" shapeRendering="crispEdges"><path fillRule="evenodd" d="M6 1h6v5h5v6h-5v5H6v-5H1V6h5V1Zm2 7v2h2V8H8Z" /></g>,
   // A cast gear, with spokes
   steampunk: <g fill="currentColor">{Array.from({ length: 10 }, (_, i) => <path key={i} transform={`rotate(${i * 36} 9 9)`} d="M7.900.6h2.200l.5 3H7.400Z" />)}<path fillRule="evenodd" d="M9 2.600a6.400 6.400 0 1 0 0 12.800A6.400 6.400 0 0 0 9 2.600Zm0 2a4.400 4.400 0 1 1 0 8.800 4.400 4.400 0 0 1 0-8.800Z" /><path d="M8.300 4h1.400v10H8.300zM4 8.300h10v1.400H4z" /><circle cx="9" cy="9" r="2.300" /></g>,
+  // A name seal, with a wave cut into it
+  ukiyoe: <g><path fill="#c83e2b" d="M1.600 1.300 16 .9l1 .9.2 14.400-1.100.9L2 17.200l-1.100-.9L.8 2.200Z" /><path fill="#fff3e0" d="M3 14.800V12.500C3.900 7.600 6.800 4 10.700 4c3 0 4.600 2 4.400 4.300-.8-1-1.800-1.100-2.400-.4-.7-.9-1.900-.5-2.100.5-.9-.4-1.700.5-1.200 1.700.8 1.900 3.300 2.500 5.700 2.100v2.600Z" /><path stroke="#c83e2b" strokeWidth="1" d="M4.300 14.500c.6-3.200 2-5.400 4-6.500" /></g>,
+  // A pair of compasses over a ruler
+  blueprint: <g stroke="currentColor" strokeWidth="1.300" strokeLinecap="round" strokeLinejoin="round"><path d="M9 .8v1.400M8.300 4.700 4.200 12.600M9.700 4.700l4.100 7.900M5.700 9.600c2 1.300 4.600 1.300 6.600 0" /><circle cx="9" cy="3.600" r="1.400" /><path d="M1.500 14.200h15v2.900h-15zM4.500 14.400v1.200M7.500 14.400v1.200M10.500 14.400v1.200M13.500 14.400v1.200" /></g>,
 };
 
 /** One button, at the top right, for everything that is not needed all the time. */

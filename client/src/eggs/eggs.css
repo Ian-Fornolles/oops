@@ -177,3 +177,31 @@
 .loose-gear img { display: block; width: 100%; height: 100%; rotate: var(--turn, 0rad); pointer-events: none; }
 .loose-gear { filter: drop-shadow(0 5px 6px #0a0502b3); }
 .loose-gear:hover { filter: drop-shadow(0 0 9px #ffc25a); }
+
+/* ------------------------------------------------------------------------------ Ukiyo-e: the sea */
+.sea { position: absolute; left: 0; bottom: 0; height: var(--tall); animation: sea-roll 15s linear both; will-change: transform; }
+.sea.far { filter: brightness(0.82) saturate(0.85); }
+.sea-swell { display: flex; animation: sea-rise 15s ease-in-out both; will-change: transform; }
+.sea-swell img { flex: none; margin-right: -1px; }
+@keyframes sea-roll { from { transform: translateX(calc(var(--travel) * -1)); } to { transform: none; } }
+@keyframes sea-rise {
+  from, to { transform: translateY(104%); }
+  22% { transform: translateY(0); }
+  36% { transform: translateY(9%); }
+  50% { transform: translateY(1%); }
+  64% { transform: translateY(9%); }
+  78% { transform: translateY(2%); }
+}
+
+/* ------------------------------------------------------------------------- Blueprint: models on strings */
+.ceiling { position: absolute; inset: 0; overflow: hidden; }
+.mobile { position: absolute; top: 0; translate: -50% 0; animation: mobile-down 2.6s cubic-bezier(0.3, 1.25, 0.5, 1) var(--wait) backwards, mobile-up 1.6s ease-in var(--stay) forwards; }
+@keyframes mobile-down { from { transform: translateY(var(--drop)); } }
+@keyframes mobile-up { to { transform: translateY(var(--drop)); } }
+.mobile-swing { position: relative; padding-top: var(--long); transform-origin: 50% 0; animation: mobile-sway var(--sway) ease-in-out infinite alternate; }
+.mobile-swing.flicked { animation: mobile-flick 4s ease-out, mobile-sway var(--sway) ease-in-out 4s infinite alternate; }
+@keyframes mobile-sway { from { rotate: -2.4deg; } to { rotate: 2.4deg; } }
+@keyframes mobile-flick { from { rotate: 0deg; } 8% { rotate: 17deg; } 22% { rotate: -14deg; } 37% { rotate: 10deg; } 52% { rotate: -7deg; } 67% { rotate: 4deg; } 83% { rotate: -3deg; } to { rotate: -2.4deg; } }
+.mobile-string { position: absolute; left: calc(50% - 0.75px); top: 0; width: 1.5px; background: #fff; box-shadow: 0 0 0 0.5px #12306a80; }
+:root[data-theme] .egg button.mobile-model { position: relative; display: block; padding: 0; border: 0; background: none; box-shadow: none; outline: 0; pointer-events: auto; cursor: grab; filter: drop-shadow(0 8px 6px #00235c80); }
+.mobile-model canvas { display: block; }

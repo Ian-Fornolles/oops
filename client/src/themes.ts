@@ -9,6 +9,8 @@ export const THEMES = [
   { id: "glacial", name: "Glacial", icon: ["1f6f94", "e8f1f5"] },
   { id: "gameboy", name: "GameBoy", icon: ["0f380f", "9bbc0f"] },
   { id: "steampunk", name: "Steampunk", icon: ["2c1d14", "d4af37"] },
+  { id: "ukiyoe", name: "Ukiyo-e", icon: ["c83e2b", "fff3e0"] },
+  { id: "blueprint", name: "Blueprint", icon: ["0047ab", "ffffff"] },
 ] as const;
 
 export type Theme = (typeof THEMES)[number];

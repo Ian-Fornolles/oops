@@ -64,6 +64,7 @@ class Person {
   readonly raw: string[] = [];
   readonly lists: Visitor[][] = [];
   readonly notices: string[] = [];
+  readonly themes: string[] = [];
   blocked: BlockedAccount[] = [];
   readonly closed: Promise<number>;
   constructor(room: string, cookie: string, name: string) {
@@ -79,6 +80,7 @@ class Person {
       if (decoding.readVarUint(d) !== MSG_CONTROL) return;
       const message = JSON.parse(decoding.readVarString(d)) as ServerControl;
       if (message.type === "notice") this.notices.push(message.message);
+      if (message.type === "theme") this.themes.push(message.theme);
       if (message.type !== "visitors") return;
       this.lists.push(message.visitors);
       this.blocked = message.blocked;
@@ -235,6 +237,25 @@ test("an admin's block removes someone from every room, at once and until undone
   await until(() => !admin.blocked.some((b) => b.email === "pest@gmail.com"), "unblocked");
   assert.equal((await fetch(`http://${base}/api/rooms/${room}`, { headers: { Cookie: pest } })).status, 200);
   await Promise.all([admin.leave(), friend.leave()]);
+});
+
+test("an admin can change the theme of everyone in the room, and nobody else can", async () => {
+  const boss = await cookieFor("boss@gmail.com");
+  const [room, otherRoom] = [await createRoom(boss), await createRoom(boss)];
+  const admin = new Person(room, boss, "Boss");
+  const friend = new Person(room, await cookieFor("friend@gmail.com"), "Fifi");
+  const elsewhere = new Person(otherRoom, await cookieFor("far@gmail.com"), "Far");
+  await until(() => admin.lists.at(-1)?.length === 2 && elsewhere.raw.length > 1, "all in");
+
+  friend.send({ type: "theme", theme: "goth" });
+  await until(() => friend.notices.includes("Only admins can do that."), "refused");
+  for (const theme of ["", "<b>", "a".repeat(99), { a: 1 } as unknown as string]) admin.send({ type: "theme", theme });
+  await until(() => admin.notices.length === 4, "nonsense refused");
+
+  admin.send({ type: "theme", theme: "ukiyoe" });
+  await until(() => friend.themes.length > 0 && admin.themes.length > 0, "changed");
+  assert.deepEqual([friend.themes, admin.themes, elsewhere.themes], [["ukiyoe"], ["ukiyoe"], []]);
+  await Promise.all([admin.leave(), friend.leave(), elsewhere.leave()]);
 });
 
 test("a blocked browser that will not hang up changes nothing more", async () => {

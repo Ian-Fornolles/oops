@@ -5,12 +5,14 @@ import glacialUrl from "../assets/glacial.webp";
 import gothUrl from "../assets/goth.webp";
 import kittyUrl from "../assets/kitty.webp";
 import steampunkUrl from "../assets/steampunk.webp";
+import ukiyoeUrl from "../assets/ukiyoe.webp";
+import blueprintUrl from "../assets/blueprint.webp";
 import vaporwaveUrl from "../assets/vaporwave.webp";
 import xpUrl from "../assets/xp.webp";
 import { currentTheme, type ThemeId } from "../themes.ts";
 import { picture } from "./textures.ts";
 
-const WALLPAPERS: Partial<Record<ThemeId, string>> = { xp: xpUrl, kitty: kittyUrl, goth: gothUrl, country: countryUrl, vaporwave: vaporwaveUrl, glacial: glacialUrl, gameboy: gameboyUrl, steampunk: steampunkUrl };
+const WALLPAPERS: Partial<Record<ThemeId, string>> = { xp: xpUrl, kitty: kittyUrl, goth: gothUrl, country: countryUrl, vaporwave: vaporwaveUrl, glacial: glacialUrl, gameboy: gameboyUrl, steampunk: steampunkUrl, ukiyoe: ukiyoeUrl, blueprint: blueprintUrl };
 const WIDTH = 320;
 const HEIGHT = 240;
 
@@ -63,7 +65,7 @@ export function startPagePicture(): THREE.CanvasTexture {
     boxes(".card .primary", colour("--primary"));
     pen.fillStyle = colour("--muted");
     for (const [x, y, w, h] of where(".lead, .landing .field > span, .landing .recent li span")) pen.fillRect(x, y + h * 0.4, w * 0.8, 1.5);
-    pen.fillStyle = { xp: "#1d52c4", kitty: "#ff6fa5", goth: "#e6e2d8", country: "#b5561c", vaporwave: "#ff8be6", matrix: "#3dff7c", glacial: "#1f6f94", gameboy: "#0f380f", steampunk: "#d4af37" }[id];
+    pen.fillStyle = { xp: "#1d52c4", kitty: "#ff6fa5", goth: "#e6e2d8", country: "#b5561c", vaporwave: "#ff8be6", matrix: "#3dff7c", glacial: "#1f6f94", gameboy: "#0f380f", steampunk: "#d4af37", ukiyoe: "#132230", blueprint: "#ffffff" }[id];
     const drawn = document.querySelector<HTMLImageElement>(".logo-drawn");
     for (const [x, y, w, h] of where(".logo")) {
       if (drawn?.complete) {

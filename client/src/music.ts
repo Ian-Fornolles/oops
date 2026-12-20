@@ -1,5 +1,5 @@
 /**
- * Background music for Glacial, GameBoy and Steampunk, written out here as notes and played by the browser
+ * Background music for Glacial, GameBoy, Steampunk, Ukiyo-e and Blueprint, written out here as notes and played by the browser
  * into a recording, once, when the theme is first heard. ambience.ts then treats it like any other.
  */
 
@@ -290,10 +290,81 @@ const workshop: Write = (audio, to, period) => {
   });
 };
 
+// ------------------------------------------------------------ Ukiyo-e: a koto beside a stream, and a bamboo fountain
+
+const PLUCK = 0.5;
+/** Four-second phrases in an old Japanese scale (D, E flat, G, A, B flat): when each string is plucked, and which. */
+const KOTO: [number, number][][] = [
+  [[0, 62], [1, 69], [2, 70], [3, 69], [5, 67]],
+  [[0, 63], [1, 62], [3, 57], [4, 62]],
+  [[0, 67], [1, 69], [1.5, 70], [2, 69], [3, 67], [4, 63], [6, 62]],
+  [[0, 55], [2, 62], [3, 63], [4, 62]],
+  [[0, 74], [1.5, 75], [2, 74], [3, 70], [4, 69], [6, 67]],
+  [[0, 69], [1, 70], [2, 69], [3, 63], [4, 62]],
+  [[0, 62], [0.5, 63], [1, 67], [1.5, 69], [2, 70], [2.5, 74], [4, 75], [5, 74]],
+  [[0, 70], [1, 69], [2, 63], [3, 62], [5, 57]],
+  [[0, 50], [0.15, 57], [0.3, 62], [3, 69], [4, 70]],
+  [[0, 74], [2, 70], [3, 69], [4, 67], [5, 69]],
+  [[0, 63], [1, 67], [2, 69], [4, 63], [5, 62]],
+  [[1, 57], [2, 58], [3, 57], [5, 55]],
+  [[0, 69], [0.5, 70], [1, 69], [2, 74], [3, 75], [4, 79], [6, 74]],
+  [[0, 75], [1, 74], [2, 70], [3, 69], [4, 63]],
+  [[0, 62], [1, 63], [2, 62], [4, 57], [5, 55]],
+  [[0, 50], [0.15, 57], [0.3, 62], [0.45, 69]],
+];
+const STRING: [number, number][] = [[2, 0.5], [3, 0.3], [4.01, 0.16], [5.02, 0.1], [7.05, 0.05]];
+
+const garden: Write = (audio, to, period) => {
+  const noise = noiseOf(audio, 5.3, 17);
+  bed(audio, to, noise, period, 0.05, 900, { by: 0.35, times: 9, phase: 0 }); // the stream
+  const air = echo(audio, to, 0.44, 0.26);
+  const roll = dice(23);
+  KOTO.forEach((phrase, i) => {
+    const start = i * 8 * PLUCK;
+    // Hands are never quite on time.
+    for (const [beat, midi] of phrase) strike(audio, air, start + beat * PLUCK + 0.02 + roll(0, 0.03), hz(midi), 0.11 * roll(0.8, 1.1), midi < 60 ? 3.6 : 2.5, STRING, (midi - 64) / 40);
+    strike(audio, air, start + 0.02, hz(i % 4 === 3 ? 43 : 38), 0.07, 4, STRING, -0.2);
+    // Water drips all the time; the bamboo fills, tips and knocks.
+    for (let drop = 0; drop < 3; drop++) strike(audio, air, start + roll(0, 4), roll(1500, 2900), 0.008, 0.12, [], roll(-0.7, 0.7));
+    if (i % 4 === 1) {
+      burst(audio, to, noise, start + 2.2, 0.7, 0.05, "bandpass", 1500, 0.3);
+      strike(audio, air, start + 2.95, 392, 0.16, 0.3, [[2.18, 0.4], [4.1, 0.12]], 0.45);
+    }
+  });
+};
+
+// ------------------------------------------------------------ Blueprint: a drawing office at night
+
+const TAP = 0.25;
+const SHEETS = [[48, 64, 67, 71, 74], [45, 64, 67, 72, 76], [41, 60, 64, 69, 72], [43, 62, 67, 69, 74], [52, 62, 67, 71, 74], [45, 60, 64, 67, 71], [50, 65, 69, 72, 76], [43, 60, 65, 69, 74]];
+/** Which note of the chord each tap plays. Minus one rests. */
+const TAPS = [1, -1, 3, 2, -1, 4, -1, 3, 1, -1, 2, 4, -1, 3, 2, -1];
+
+const office: Write = (audio, to, period) => {
+  const noise = noiseOf(audio, 4.7, 31);
+  bed(audio, to, noise, period, 0.035, 210, { by: 0.4, times: 5, phase: 2 }); // the lamp and the pipes
+  const room = echo(audio, to, TAP * 3, 0.34);
+  for (let bar = 0; bar < 16; bar++) {
+    const start = bar * 16 * TAP;
+    const notes = SHEETS[bar % 8];
+    play(audio, to, { at: start, seconds: 15 * TAP, pitch: hz(notes[0]), volume: 0.16, attack: 0.25, release: 0.9 });
+    for (const [i, midi] of notes.slice(1, 4).entries()) play(audio, room, { at: start, seconds: 15 * TAP, pitch: hz(midi - 12 + i * 0.03), volume: 0.022, type: "triangle", attack: 1.2, release: 1.4, side: (i - 1) * 0.5 });
+    TAPS.forEach((which, i) => {
+      if (which < 0 || (bar % 4 === 3 && i > 9)) return;
+      strike(audio, room, start + i * TAP, hz(notes[which] + (bar > 7 && i % 8 === 5 ? 12 : 0)), i % 8 ? 0.05 : 0.07, 0.75, [[4, 0.18], [9.2, 0.04]], i % 2 ? 0.35 : -0.35);
+    });
+    for (const i of [0, 4, 8, 12]) burst(audio, to, noise, start + i * TAP, 0.025, 0.035, "bandpass", i % 8 ? 3800 : 2600);
+    // Somebody rules three lines.
+    if (bar % 4 === 2) for (const i of [0, 1, 2.6]) burst(audio, to, noise, start + 1.5 + i * 0.5, 0.36, 0.03, "bandpass", 4600, 0.1);
+  }
+};
+
 /** Seconds in one round of each piece, and how to play it into a recording. */
 export const PIECES = {
   // Its few notes are longer than a short take.
   glacial: { period: 64, record: () => compose(64, ice, 64) },
   gameboy: { period: 32 * 16 * STEP, record: () => compose(32 * 16 * STEP, chip) },
   steampunk: { period: WALTZ.length * 3 * BEAT, record: () => compose(WALTZ.length * 3 * BEAT, workshop) },
+  ukiyoe: { period: KOTO.length * 8 * PLUCK, record: () => compose(KOTO.length * 8 * PLUCK, garden) },
+  blueprint: { period: 16 * 16 * TAP, record: () => compose(16 * 16 * TAP, office) },
 };

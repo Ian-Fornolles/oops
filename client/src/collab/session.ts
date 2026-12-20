@@ -10,6 +10,7 @@ import {
   type Backup, type ClientControl, type ConsoleEntry, type Presence, type Problem, type RunnerInfo, type RunStatus, type ServerControl,
   type BlockedAccount, type Visitor,
 } from "../../../shared/protocol.ts";
+import { changeTheme, THEMES } from "../themes.ts";
 import { resolveColorClash } from "./presence.ts";
 
 const SILENCE_LIMIT_MS = 45_000; // the server pings every 20 s
@@ -305,6 +306,12 @@ export class RoomSession {
         return this.update({ problems: message.problems });
       case "visitors":
         return this.update({ visitors: { list: message.visitors, blocked: message.blocked } });
+      case "theme": {
+        const theme = THEMES.find(({ id }) => id === message.theme);
+        if (!theme) return;
+        changeTheme(theme);
+        return this.update({ notice: `An admin changed everyone's theme to ${theme.name}.` });
+      }
       case "clear":
         return this.update({ console: [] });
       case "notice":

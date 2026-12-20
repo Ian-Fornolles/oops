@@ -1,13 +1,13 @@
 import type { ThemeId } from "./themes.ts";
 
-/** The small sounds of Glacial, GameBoy and Steampunk, made in the browser from tones and noise. sounds.ts plays them. */
+/** The small sounds of Glacial, GameBoy, Steampunk, Ukiyo-e and Blueprint, made in the browser from tones and noise. sounds.ts plays them. */
 
 export type Cue =
   | "key" | "space" | "enter" | "delete" | "save"
   /** Buttons: Run, the console's Clear, and all others. */
   | "run" | "clear" | "press"
-  /** The surprises: ice breaking, and a gear landing. */
-  | "shatter" | "clank"
+  /** The surprises: ice breaking, a gear landing, the sea rolling past, and a model on a string being flicked. */
+  | "shatter" | "clank" | "wave" | "twang"
   /** GameBoy's game. */
   | "move" | "turn" | "land" | "line" | "level" | "over";
 
@@ -164,4 +164,111 @@ function steampunk({ tone, tick, hiss }: Kit, cue: Cue) {
   }
 }
 
-export const SYNTHS: Partial<Record<ThemeId, (kit: Kit, cue: Cue) => void>> = { glacial, gameboy, steampunk };
+function ukiyoe({ tone, tick, hiss }: Kit, cue: Cue) {
+  /** Two small blocks of hard wood. */
+  const clack = (pitch: number, volume: number, delay = 0) => {
+    tick(pitch * 2.2, 1.5 * volume, delay);
+    tone(pitch, pitch * 0.93, 0.075, 0.3 * volume, delay, "sine");
+    tone(pitch * 2.71, pitch * 2.6, 0.035, 0.1 * volume, delay, "sine");
+  };
+  /** The bamboo pipe of a garden fountain, tipping back onto its stone. */
+  const bamboo = (volume: number, delay = 0) => {
+    tick(1100, 1.9 * volume, delay);
+    tone(415, 372, 0.24, 0.36 * volume, delay, "sine");
+    tone(905, 840, 0.12, 0.16 * volume, delay, "sine");
+    tone(400, 366, 0.2, 0.07 * volume, delay + 0.17, "sine");
+  };
+  const koto = (pitch: number, volume: number, delay: number, seconds = 1.2) => {
+    tick(pitch * 3, 0.5 * volume, delay);
+    tone(pitch * 1.012, pitch, seconds, 0.2 * volume, delay, "triangle");
+    tone(pitch * 2.003, pitch * 2, seconds * 0.55, 0.09 * volume, delay, "sine");
+    tone(pitch * 3.01, pitch * 3, seconds * 0.3, 0.05 * volume, delay, "sine");
+  };
+  const chime = (pitch: number, delay: number) => {
+    tone(pitch, pitch * 0.999, 1.5, 0.09, delay, "sine");
+    tone(pitch * 2.74, pitch * 2.73, 0.6, 0.03, delay, "sine");
+  };
+  switch (cue) {
+    case "space":
+      return clack(430 * vary(0.04), 1.6);
+    case "enter":
+      hiss(1500, 700, 0.16, 0.08);
+      return bamboo(1, 0.06);
+    case "delete":
+      hiss(3400, 1700, 0.08, 0.16);
+      return clack(880, 0.55, 0.02);
+    case "save":
+      // A hand drawn across the strings
+      [587.3, 622.3, 784, 880, 1174.7].forEach((pitch, i) => koto(pitch, 0.85, i * 0.075));
+      return chime(2349.3, 0.42);
+    case "run":
+      bamboo(1);
+      [293.7, 440, 587.3, 784, 880].forEach((pitch, i) => koto(pitch, 0.85, 0.16 + i * 0.065));
+      return chime(1760, 0.55);
+    case "clear":
+      // A paper door slides shut.
+      hiss(700, 2600, 0.42, 0.22);
+      clack(360, 0.9, 0.38);
+      return [880, 622.3, 440].forEach((pitch, i) => koto(pitch, 0.6, 0.06 + i * 0.1, 0.8));
+    case "press":
+      hiss(2600, 1300, 0.13, 0.11);
+      return clack(560 * vary(0.04), 0.8, 0.07);
+    case "wave":
+      hiss(180, 800, 4.5, 0.4);
+      hiss(500, 2600, 3.5, 0.16, 1.2);
+      return hiss(3000, 500, 5, 0.13, 4);
+    default:
+      return clack(pick([620, 690, 760, 830]) * vary(0.03), 1.4);
+  }
+}
+
+function blueprint({ tone, tick, hiss }: Kit, cue: Cue) {
+  const beep = (pitch: number, delay: number, seconds = 0.08, volume = 0.16) => {
+    tone(pitch, pitch * 0.9995, seconds, volume, delay, "sine");
+    tone(pitch * 2, pitch * 1.999, seconds * 0.6, volume * 0.2, delay, "sine");
+  };
+  /** A steel ruler let go at the edge of a desk. */
+  const snap = (volume: number, delay = 0) => {
+    tick(3300, 2.1 * volume, delay);
+    tone(560, 190, 0.05, 0.24 * volume, delay, "triangle");
+    tick(1900, 1.1 * volume, delay + 0.03);
+  };
+  switch (cue) {
+    case "space":
+      tick(1700, 1.9);
+      return tone(320, 230, 0.06, 0.32, 0, "triangle");
+    case "enter":
+      // The pencil rules a line, and the ruler is put down.
+      hiss(3000, 5200, 0.14, 0.2);
+      snap(0.8, 0.13);
+      return beep(1760, 0.15, 0.07, 0.07);
+    case "delete":
+      hiss(1300, 900, 0.07, 0.34);
+      return hiss(900, 1400, 0.07, 0.28, 0.07);
+    case "save":
+      tick(3800, 1.4);
+      beep(1046.5, 0.02);
+      beep(1568, 0.12);
+      return beep(2093, 0.22, 0.7, 0.13);
+    case "run":
+      snap(0.9);
+      [784, 987.8, 1174.7].forEach((pitch, i) => beep(pitch, 0.08 + i * 0.09));
+      return beep(1568, 0.35, 0.6, 0.15);
+    case "clear":
+      // The sheet comes off the board.
+      hiss(1200, 4200, 0.3, 0.24);
+      return [1568, 1174.7, 784].forEach((pitch, i) => beep(pitch, 0.1 + i * 0.09, 0.07, 0.11));
+    case "press":
+      return snap(0.85);
+    case "twang":
+      for (let i = 0; i < 7; i++) tick(1500 - i * 60, 1.5 * 0.78 ** i, i * (0.052 - i * 0.003));
+      return tone(196, 189, 0.5, 0.26, 0, "triangle");
+    default:
+      // A mechanical pencil: its click, its catch, and the lead on the paper
+      tick(4300 * vary(), 1.5);
+      tick(2500 * vary(), 1, 0.022);
+      return hiss(5200 * vary(), 3900, 0.05, 0.12, 0.01);
+  }
+}
+
+export const SYNTHS: Partial<Record<ThemeId, (kit: Kit, cue: Cue) => void>> = { glacial, gameboy, steampunk, ukiyoe, blueprint };
