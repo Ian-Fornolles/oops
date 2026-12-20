@@ -160,13 +160,15 @@ Admins can block an account from every room, which also disconnects it at once. 
 
 ### Themes
 
-Clicking the logo moves to the next theme: Windows XP (the one new visitors get), Hello Kitty, Goth, Country, Vaporwave, then Matrix. The choice is kept in that browser only. `client/src/themes.ts` lists them; each has
+Clicking the logo moves to the next theme: Windows XP (the one new visitors get), Hello Kitty, Goth, Country, Vaporwave, Matrix, Glacial, GameBoy, then Steampunk. The choice is kept in that browser only. `client/src/themes.ts` lists them; each has
 
 - colours, in `client/src/styles.css` (Goth's are the defaults) and, for code, in `client/src/monacoSetup.ts`
-- artwork in `client/src/assets`: a looping video and its first frame, played by `client/src/background.ts`; for Matrix digital rain, drawn by `client/src/rain.ts` in the same font as the rest of that theme; for Country a painting, with leaves blown over it by `client/src/leaves.ts`; for Hello Kitty an animated GIF and a still for people who ask for less motion
+- artwork in `client/src/assets`: a looping video and its first frame, played by `client/src/background.ts`; for Matrix digital rain, drawn by `client/src/rain.ts` in the same font as the rest of that theme; for Country a painting, with leaves blown over it by `client/src/leaves.ts`; for Glacial a photo and for Steampunk a pixel city, with snow, fog and steam over them by `client/src/scenery.ts`; for GameBoy a pixel landscape; for Hello Kitty an animated GIF and a still for people who ask for less motion
 - background sound, in `client/src/ambience.ts`
 - key sounds, in `client/src/sounds.ts`
 - a small surprise that turns up now and then, in `client/src/eggs`. `Eggs.tsx` says how often: the more it asks of people, the rarer it is
+
+Glacial, GameBoy and Steampunk have no sound files: `synths.ts` makes their key, button, Run and Clear sounds, and `music.ts` composes their background music in the browser.
 
 | Theme | Surprise |
 | --- | --- |
@@ -176,6 +178,9 @@ Clicking the logo moves to the next theme: Windows XP (the one new visitors get)
 | Country | A tumbleweed rolls by. Shoot it |
 | Vaporwave | A statue drifts by. Click it to visit the place behind it |
 | Matrix | A question about object-oriented Java, with three answers. After editing `questions.ts`, run `node client/tools/check-quiz.mjs` to check the answers with your JDK |
+| Glacial | Icicles that slowly form along the top. Click to break them, or they fall |
+| GameBoy | Nothing pops up: the tiny handheld in the settings opens a falling blocks game (`client/src/blocks`), with keys, buttons or swipes |
+| Steampunk | A loose gear rolls by. It can be picked up and thrown |
 
 The settings turn surprises off. People who ask their device for less motion get only those that keep still.
 

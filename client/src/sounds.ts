@@ -1,12 +1,13 @@
 /**
  * Small sounds for each key, and one when code is saved. Goth's and Matrix's are synthesized; Windows XP
  * has recorded bubbles, Hello Kitty a hand stroking fur, Country gunfire from old westerns, and
- * Vaporwave low synth bass. The page's shared output, with its volume controls, is here too.
+ * Vaporwave low synth bass. Those of Glacial, GameBoy and Steampunk are in synths.ts. The page's shared output, with its volume controls, is here too.
  */
 import bassUrl from "./assets/bass.mp3";
 import bubblesUrl from "./assets/bubbles.mp3";
 import furUrl from "./assets/fur.mp3";
 import gunsUrl from "./assets/guns.mp3";
+import { SYNTHS, type Cue } from "./synths.ts";
 import { currentTheme, isAway, onThemeChange } from "./themes.ts";
 
 export type Sound = "key" | "space" | "enter" | "delete" | "save";
@@ -165,7 +166,7 @@ function tone(audio: BaseAudioContext, from: number, to: number, seconds: number
 }
 
 /** The dry tick of the key itself. */
-function tick(audio: BaseAudioContext, pitch: number, volume: number) {
+function tick(audio: BaseAudioContext, pitch: number, volume: number, delay = 0) {
   const buffer = audio.createBuffer(1, Math.ceil(audio.sampleRate * 0.02), audio.sampleRate);
   const samples = buffer.getChannelData(0);
   for (let i = 0; i < samples.length; i++) samples[i] = (Math.random() * 2 - 1) * (1 - i / samples.length) ** 3;
@@ -177,7 +178,28 @@ function tick(audio: BaseAudioContext, pitch: number, volume: number) {
   const gain = audio.createGain();
   gain.gain.value = volume;
   noise.connect(filter).connect(gain).connect(output(audio, "keys"));
-  noise.start();
+  noise.start(audio.currentTime + delay);
+}
+
+/** Air rushing through a gap, like wind or steam. Its brightness slides from one pitch to another. */
+function hiss(audio: BaseAudioContext, from: number, to: number, seconds: number, volume: number, delay = 0) {
+  const start = audio.currentTime + delay;
+  const buffer = audio.createBuffer(1, Math.ceil(audio.sampleRate * seconds), audio.sampleRate);
+  const samples = buffer.getChannelData(0);
+  for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
+  const noise = audio.createBufferSource();
+  noise.buffer = buffer;
+  const filter = audio.createBiquadFilter();
+  filter.type = "bandpass";
+  filter.Q.value = 0.6;
+  filter.frequency.setValueAtTime(from, start);
+  filter.frequency.exponentialRampToValueAtTime(to, start + seconds);
+  const gain = audio.createGain();
+  gain.gain.setValueAtTime(0.0001, start);
+  gain.gain.exponentialRampToValueAtTime(volume, start + seconds * 0.15);
+  gain.gain.exponentialRampToValueAtTime(0.0001, start + seconds);
+  noise.connect(filter).connect(gain).connect(output(audio, "keys"));
+  noise.start(start);
 }
 
 /** Each recording holds this many short sounds, one after another in slots of equal length. */
@@ -261,7 +283,16 @@ function renderTerminal(audio: BaseAudioContext, sound: Sound) {
   }
 }
 
+/** Plays one of synths.ts's sounds, if the theme has them. */
+export function renderCue(audio: BaseAudioContext, cue: Cue) {
+  SYNTHS[currentTheme().id]?.(
+    { tone: (...how) => tone(audio, ...how), tick: (...how) => tick(audio, ...how), hiss: (...how) => hiss(audio, ...how) },
+    cue,
+  );
+}
+
 export function render(audio: BaseAudioContext, sound: Sound) {
+  if (SYNTHS[currentTheme().id]) return renderCue(audio, sound);
   const takes = RECORDED[currentTheme().id];
   if (takes) {
     if (sound !== "save") return playTake(audio, takes, sound);
@@ -302,15 +333,26 @@ export function render(audio: BaseAudioContext, sound: Sound) {
   }
 }
 
-export function play(sound: Sound) {
+function playWith(draw: (audio: AudioContext) => void) {
   if (isMuted() || keyLevel.get() === 0 || !maySound()) return;
   try {
     const audio = audioContext();
     if (audio.state !== "running") void audio.resume().catch(() => {});
-    render(audio, sound);
+    draw(audio);
   } catch {
     // No sound device. The site works the same without it.
   }
+}
+
+export const play = (sound: Sound) => playWith((audio) => render(audio, sound));
+/** Sounds that only the themes of synths.ts have. Silent in the others. */
+export const playCue = (cue: Cue) => playWith((audio) => renderCue(audio, cue));
+
+/** The themes of synths.ts also have sounds for buttons. Run and Clear are known by their place on the page, so the workspace need not know. */
+function onClick(event: MouseEvent) {
+  const button = event.target instanceof Element ? event.target.closest("button") : null;
+  if (!button || isAway() || !SYNTHS[currentTheme().id] || button.matches(".save, .egg button")) return; // these have their own
+  playCue(button.matches(".run") ? "run" : button.matches(".console > header > .link") ? "clear" : "press");
 }
 
 const MODIFIERS = new Set(["Shift", "Control", "Alt", "AltGraph", "Meta", "CapsLock", "Fn", "Dead"]);
@@ -321,6 +363,8 @@ export function startKeySounds() {
     const now = performance.now();
     if (isAway() || MODIFIERS.has(event.key) || now - lastKey < MIN_GAP_MS) return;
     lastKey = now;
+    const runs = event.ctrlKey && (event.key === "F11" || event.key === "Enter") && SYNTHS[currentTheme().id] && document.querySelector("button.run:enabled");
+    if (runs) return playCue("run");
     play(SPECIAL[event.key] ?? "key");
   };
   loadKeySounds();
@@ -328,4 +372,5 @@ export function startKeySounds() {
   soundSwitch.onChange(() => loadKeySounds());
   // Capture, because the editor keeps some keys to itself.
   window.addEventListener("keydown", onKey, true);
+  window.addEventListener("click", onClick, true);
 }

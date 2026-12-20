@@ -1,0 +1,52 @@
+/* GameBoy's game. --u is a millimetre of the handheld, as large as the page allows. */
+.blocks {
+  --u: min(100vw / 94, (100dvh - 76px) / 148);
+  position: fixed; inset: 0; z-index: 20; display: grid; place-content: center; justify-items: center; overflow: hidden; overscroll-behavior: none; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+  background: conic-gradient(#306230 25%, #0000 0 50%, #306230 0 75%, #0000 0) 0 0 / 16px 16px, #285628; color: #9bbc0f; font: 13px/1.5 "Departure Mono", monospace; animation: blocks-in 0.35s steps(6);
+}
+.blocks:focus { outline: none; }
+@keyframes blocks-in { from { clip-path: inset(50% 0); } to { clip-path: inset(0); } }
+:root[data-theme] .blocks button { border: 0; box-shadow: none; translate: none; }
+:root[data-theme] .blocks button.blocks-back { position: absolute; top: 8px; left: 8px; min-height: 40px; padding: 6px 14px; border: 2px solid #9bbc0f; border-radius: 0; background: #0f380f; color: #b4d42a; font: inherit; }
+:root[data-theme] .blocks button.blocks-back:hover { background: #306230; color: #f0f8c0; }
+.blocks-help { position: absolute; bottom: 0; left: 0; right: 0; padding: 5px 10px; background: #0f380f; text-align: center; font-size: 12px; }
+.handheld {
+  position: relative; width: calc(90 * var(--u)); height: calc(146 * var(--u)); border-radius: calc(3 * var(--u)) calc(3 * var(--u)) calc(16 * var(--u)) calc(3 * var(--u));
+  background: linear-gradient(100deg, #d9dcc8, #c8ccb4 30%, #b9bea4); color: #2b2f6b;
+  box-shadow: inset calc(0.8 * var(--u)) calc(0.8 * var(--u)) 0 #eceedd, inset calc(-1 * var(--u)) calc(-1 * var(--u)) 0 #949a80, calc(2 * var(--u)) calc(2 * var(--u)) 0 #0f380f;
+}
+.handheld::before { content: ""; position: absolute; top: calc(4 * var(--u)); left: 0; right: 0; height: calc(0.7 * var(--u)); background: #9da28a; }
+.handheld-bezel { position: absolute; top: calc(8 * var(--u)); left: calc(4 * var(--u)); width: calc(82 * var(--u)); height: calc(73 * var(--u)); border-radius: calc(2 * var(--u)) calc(2 * var(--u)) calc(9 * var(--u)) calc(2 * var(--u)); background: #4d5360; }
+.handheld-bezel p { position: absolute; top: calc(0.9 * var(--u)); left: 0; right: 0; margin: 0; text-align: center; color: #d5d8cc; font-size: calc(2.1 * var(--u)); line-height: 1; letter-spacing: 0.08em; }
+.handheld-light { position: absolute; left: calc(1.1 * var(--u)); top: calc(26 * var(--u)); width: calc(2 * var(--u)); height: calc(2 * var(--u)); border-radius: 50%; background: #ff3b5c; box-shadow: 0 0 calc(1.5 * var(--u)) #ff3b5c; }
+.handheld canvas { position: absolute; left: calc(4.5 * var(--u)); top: calc(3.9 * var(--u)); width: calc(73 * var(--u)); height: calc(65.7 * var(--u)); background: #9bbc0f; box-shadow: 0 0 0 calc(0.4 * var(--u)) #2d323c; touch-action: none; }
+.handheld-name { position: absolute; top: calc(82.2 * var(--u)); left: calc(5 * var(--u)); margin: 0; font: calc(3 * var(--u)) / 1.2 "Departure Mono", monospace; }
+.handheld-name b { font: calc(3 * var(--u)) / 1.2 "Press Start 2P", monospace; }
+.pad { position: absolute; left: calc(5 * var(--u)); top: calc(90 * var(--u)); display: grid; grid: "a up b" 1fr "left middle right" 1fr "c down d" 1fr / 1fr 1fr 1fr; width: calc(33 * var(--u)); height: calc(33 * var(--u)); }
+:root[data-theme] .blocks .pad :is(button, i) { padding: 0; border-radius: 0; background: #20242c; }
+:root[data-theme] .blocks .pad button:active { background: #3a4050; }
+.pad i { grid-area: middle; }
+.pad i::after { content: ""; display: block; width: 50%; height: 50%; margin: 25%; border-radius: 50%; background: #171a20; }
+:root[data-theme] .blocks .pad .pad-up { grid-area: up; border-radius: calc(1.4 * var(--u)) calc(1.4 * var(--u)) 0 0; box-shadow: inset 0 calc(0.6 * var(--u)) #454b5a; }
+:root[data-theme] .blocks .pad .pad-left { grid-area: left; border-radius: calc(1.4 * var(--u)) 0 0 calc(1.4 * var(--u)); box-shadow: inset calc(0.6 * var(--u)) 0 #454b5a; }
+:root[data-theme] .blocks .pad .pad-right { grid-area: right; border-radius: 0 calc(1.4 * var(--u)) calc(1.4 * var(--u)) 0; }
+:root[data-theme] .blocks .pad .pad-down { grid-area: down; border-radius: 0 0 calc(1.4 * var(--u)) calc(1.4 * var(--u)); }
+.handheld-round { position: absolute; right: calc(5 * var(--u)); top: calc(96 * var(--u)); display: flex; gap: calc(4 * var(--u)); padding: calc(1.5 * var(--u)); border-radius: 99px; background: #b1b69c; rotate: -24deg; }
+:root[data-theme] .blocks .handheld-round button { width: calc(14.5 * var(--u)); height: calc(14.5 * var(--u)); padding: 0; border-radius: 50%; background: #8c1a50; color: #f6cfe0; font: calc(4 * var(--u)) / 1 "Press Start 2P", monospace; box-shadow: inset calc(-0.9 * var(--u)) calc(-0.9 * var(--u)) 0 #5c0c32, inset calc(0.7 * var(--u)) calc(0.7 * var(--u)) 0 #b8427a; }
+:root[data-theme] .blocks .handheld-round button:active { background: #6e103d; box-shadow: inset calc(0.9 * var(--u)) calc(0.9 * var(--u)) 0 #4a0827; }
+.handheld-slim { position: absolute; left: calc(33 * var(--u)); top: calc(129 * var(--u)); }
+:root[data-theme] .blocks button.slim { width: calc(22 * var(--u)); height: calc(8 * var(--u)); padding: 0; border-radius: 99px; background: #6d7263; color: #f0f2e6; font: calc(2.6 * var(--u)) / 1 "Press Start 2P", monospace; box-shadow: inset 0 calc(-0.8 * var(--u)) #4a4e42; }
+:root[data-theme] .blocks button.slim:active { background: #565a4d; }
+.handheld-speaker { position: absolute; right: calc(4 * var(--u)); bottom: calc(5 * var(--u)); display: flex; gap: calc(1.7 * var(--u)); rotate: -30deg; }
+.handheld-speaker i { width: calc(1.5 * var(--u)); height: calc(12 * var(--u)); border-radius: 99px; background: #8f957c; box-shadow: inset calc(0.5 * var(--u)) 0 #6a705a; }
+@media (max-height: 480px) { .blocks { --u: min(100vw / 94, (100dvh - 12px) / 148); } .blocks-help { display: none; } }
+@media (prefers-reduced-motion: reduce) { .blocks { animation: none; } }
+
+/* The tiny one in the settings */
+:root[data-theme] button.mini-gameboy { display: flex; justify-content: flex-start; gap: 14px; width: 100%; padding: 8px 12px; white-space: normal; text-align: left; }
+.mini-gameboy svg { width: 39px; height: 60px; flex: none; transition: rotate 0.15s steps(3); }
+.mini-gameboy:hover svg { rotate: -8deg; }
+.mini-gameboy span { font-size: 12px; color: var(--muted); }
+.mini-blocks { animation: mini-blocks 2.4s steps(6) infinite; }
+@keyframes mini-blocks { to { translate: 0 6px; } }
+@media (prefers-reduced-motion: reduce) { .mini-blocks { animation: none; } }

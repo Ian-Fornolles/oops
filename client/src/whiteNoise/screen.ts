@@ -1,13 +1,16 @@
 import * as THREE from "three";
 import countryUrl from "../assets/country-wide.webp";
+import gameboyUrl from "../assets/gameboy.png";
+import glacialUrl from "../assets/glacial.webp";
 import gothUrl from "../assets/goth.webp";
 import kittyUrl from "../assets/kitty.webp";
+import steampunkUrl from "../assets/steampunk.webp";
 import vaporwaveUrl from "../assets/vaporwave.webp";
 import xpUrl from "../assets/xp.webp";
 import { currentTheme, type ThemeId } from "../themes.ts";
 import { picture } from "./textures.ts";
 
-const WALLPAPERS: Partial<Record<ThemeId, string>> = { xp: xpUrl, kitty: kittyUrl, goth: gothUrl, country: countryUrl, vaporwave: vaporwaveUrl };
+const WALLPAPERS: Partial<Record<ThemeId, string>> = { xp: xpUrl, kitty: kittyUrl, goth: gothUrl, country: countryUrl, vaporwave: vaporwaveUrl, glacial: glacialUrl, gameboy: gameboyUrl, steampunk: steampunkUrl };
 const WIDTH = 320;
 const HEIGHT = 240;
 
@@ -60,7 +63,7 @@ export function startPagePicture(): THREE.CanvasTexture {
     boxes(".card .primary", colour("--primary"));
     pen.fillStyle = colour("--muted");
     for (const [x, y, w, h] of where(".lead, .landing .field > span, .landing .recent li span")) pen.fillRect(x, y + h * 0.4, w * 0.8, 1.5);
-    pen.fillStyle = { xp: "#1d52c4", kitty: "#ff6fa5", goth: "#e6e2d8", country: "#b5561c", vaporwave: "#ff8be6", matrix: "#3dff7c" }[id];
+    pen.fillStyle = { xp: "#1d52c4", kitty: "#ff6fa5", goth: "#e6e2d8", country: "#b5561c", vaporwave: "#ff8be6", matrix: "#3dff7c", glacial: "#1f6f94", gameboy: "#0f380f", steampunk: "#d4af37" }[id];
     for (const [x, y, w, h] of where(".logo")) {
       pen.font = `${id === "goth" ? 400 : 800} ${h * 0.8}px ${style.getPropertyValue("--title")}`;
       pen.fillText("OOPs!", x, y + h * 0.8, w);

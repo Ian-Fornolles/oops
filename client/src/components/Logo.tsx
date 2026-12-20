@@ -1,4 +1,5 @@
 import { useRef, useSyncExternalStore } from "react";
+import gearUrl from "../assets/gear-brass.webp";
 import { changeTheme, currentTheme, nextTheme, onThemeChange } from "../themes.ts";
 
 export const useTheme = () => useSyncExternalStore(onThemeChange, currentTheme);
@@ -10,6 +11,12 @@ const Bow = () => (
       <path d="M26 17C33 5 42 1 45 5c3 5 2 19 0 24-3 4-12 0-19-12Z" />
       <circle cx="24" cy="17" r="6.5" />
     </g>
+  </svg>
+);
+
+const Flake = () => (
+  <svg className="logo-flake" viewBox="-20 -20 40 40" fill="none" stroke="#2f86aa" strokeWidth={3.4} strokeLinecap="round" aria-hidden="true">
+    {[0, 60, 120].map((turn) => <path key={turn} transform={`rotate(${turn})`} d="M0 -17V17M-5 -14l5 5 5-5M-5 14l5-5 5 5" />)}
   </svg>
 );
 
@@ -39,6 +46,8 @@ export function Logo({ onSecret }: { onSecret?(): void }) {
       {/* Blackletter capital Os look like Ds, so that theme has lowercase ones drawn larger. */}
       <span className="logo-o">{theme.id === "goth" ? "oo" : <><span>O</span><span>O</span></>}</span>Ps<span className="logo-mark">!</span>
       {theme.id === "kitty" && <Bow />}
+      {theme.id === "glacial" && <Flake />}
+      {theme.id === "steampunk" && <img className="logo-gear" src={gearUrl} alt="" />}
     </button>
   );
 }

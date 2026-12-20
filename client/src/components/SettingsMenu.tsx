@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { MiniGameBoy } from "../blocks/MiniGameBoy.tsx";
 import { GoldenKey } from "../eggs/GoldenKey.tsx";
 import { keyring } from "../eggs/switches.ts";
 import type { ThemeId } from "../themes.ts";
@@ -18,6 +19,12 @@ const FACES: Record<ThemeId, ReactNode> = {
   vaporwave: <path fill="currentColor" d="M9 1.500A7.500 7.500 0 0 0 1.700 7.500h14.600A7.500 7.500 0 0 0 9 1.500ZM1.500 9h15c0 .5 0 1-.1 1.400H1.600C1.500 10 1.500 9.500 1.500 9Zm.8 3.300h13.400l-.9 1.400H3.200l-.9-1.400Zm2.600 3h8.200c-1.200.8-2.600 1.200-4.100 1.200s-2.900-.4-4.100-1.200Z" />,
   // A gear
   matrix: <g fill="currentColor">{Array.from({ length: 8 }, (_, i) => <path key={i} transform={`rotate(${i * 45} 9 9)`} d="M7.500 1h3l.6 3.500H6.900Z" />)}<path fillRule="evenodd" d="M9 3.300a5.700 5.700 0 1 0 0 11.400A5.700 5.700 0 0 0 9 3.300Zm0 3.200a2.500 2.500 0 1 1 0 5 2.500 2.500 0 0 1 0-5Z" /></g>,
+  // A snowflake
+  glacial: <g stroke="currentColor" strokeWidth="1.500" strokeLinecap="round">{[0, 60, 120].map((turn) => <path key={turn} transform={`rotate(${turn} 9 9)`} d="M9 1.200v15.600M6.800 2.600 9 4.800l2.200-2.200M6.800 15.400 9 13.200l2.200 2.200" />)}</g>,
+  // A direction pad
+  gameboy: <g fill="currentColor" shapeRendering="crispEdges"><path fillRule="evenodd" d="M6 1h6v5h5v6h-5v5H6v-5H1V6h5V1Zm2 7v2h2V8H8Z" /></g>,
+  // A cast gear, with spokes
+  steampunk: <g fill="currentColor">{Array.from({ length: 10 }, (_, i) => <path key={i} transform={`rotate(${i * 36} 9 9)`} d="M7.900.6h2.200l.5 3H7.400Z" />)}<path fillRule="evenodd" d="M9 2.600a6.400 6.400 0 1 0 0 12.800A6.400 6.400 0 0 0 9 2.600Zm0 2a4.400 4.400 0 1 1 0 8.800 4.400 4.400 0 0 1 0-8.800Z" /><path d="M8.300 4h1.400v10H8.300zM4 8.300h10v1.400H4z" /><circle cx="9" cy="9" r="2.300" /></g>,
 };
 
 /** One button, at the top right, for everything that is not needed all the time. */
@@ -44,7 +51,7 @@ export function SettingsMenu({ children, corner = false }: { children: ReactNode
       {isOpen && (
         <>
           <div className="scrim clear" onClick={() => setIsOpen(false)} />
-          <div className="settings-panel" role="group" aria-label="Settings">{children}{hasKey && <p className="golden-key"><GoldenKey /> Golden key</p>}</div>
+          <div className="settings-panel" role="group" aria-label="Settings">{children}{theme.id === "gameboy" && <MiniGameBoy />}{hasKey && <p className="golden-key"><GoldenKey /> Golden key</p>}</div>
         </>
       )}
     </div>

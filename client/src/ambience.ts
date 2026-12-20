@@ -1,7 +1,7 @@
 /**
  * The site's background sound, one per theme. Windows XP has bright early-2000s synths over a
  * summer meadow, Hello Kitty jazz piano in a café, Country folk songs of the Oregon Trail over
- * prairie crickets, Vaporwave a slowed-down tune in an empty mall, Matrix dark electronics with code trickling through them, and Goth wind in cottonwood trees, with throat singing over it on the menu
+ * prairie crickets, Vaporwave a slowed-down tune in an empty mall, Matrix dark electronics with code trickling through them, Glacial wind and glass, GameBoy a chiptune, Steampunk a music box in a workshop (these three are written in music.ts), and Goth wind in cottonwood trees, with throat singing over it on the menu
  * pages, made in the browser from oscillators. The hidden White Noise theme has only a faint hum.
  */
 import countryUrl from "./assets/country-music.mp3";
@@ -10,6 +10,7 @@ import matrixUrl from "./assets/matrix-music.mp3";
 import vaporwaveUrl from "./assets/vaporwave-music.mp3";
 import windUrl from "./assets/wind.mp3";
 import xpUrl from "./assets/xp-music.mp3";
+import { PIECES } from "./music.ts";
 import { ambienceLevel, audioContext, createSwitch, isMuted, maySound, output } from "./sounds.ts";
 import { currentTheme, isHiddenTheme, onThemeChange, type ThemeId } from "./themes.ts";
 
@@ -33,20 +34,23 @@ function gain(audio: BaseAudioContext, value: number) {
 }
 
 /** Seconds after which each recording repeats. All run a little longer, so the loop can turn inside them, away from the silence that MP3 adds at both ends. */
-const RECORDINGS: Record<ThemeId, { url: string; period: number }> = {
+const RECORDINGS: Record<ThemeId, { period: number } & ({ url: string } | { record(): Promise<AudioBuffer> })> = {
   xp: { url: xpUrl, period: 102.748 },
   kitty: { url: kittyUrl, period: 158 },
   goth: { url: windUrl, period: 104 },
   country: { url: countryUrl, period: 172 },
   vaporwave: { url: vaporwaveUrl, period: 128 },
   matrix: { url: matrixUrl, period: 120 },
+  ...PIECES,
 };
 const LOOP_START = 0.5;
 /** Played slower than recorded: the wind gets deeper, and its gusts longer and calmer. */
 const WIND_SPEED = 0.7;
 
 async function load(audio: BaseAudioContext, theme: ThemeId): Promise<AudioBuffer> {
-  const response = await fetch(RECORDINGS[theme].url);
+  const recording = RECORDINGS[theme];
+  if ("record" in recording) return recording.record();
+  const response = await fetch(recording.url);
   if (!response.ok) throw new Error(`The ${theme} recording did not load (${response.status})`);
   return audio.decodeAudioData(await response.arrayBuffer());
 }
@@ -199,6 +203,9 @@ const VOLUME: Record<ThemeId, Record<Scene, number>> = {
   country: { menu: 3, workspace: 2.1 },
   vaporwave: { menu: 2.4, workspace: 1.6 },
   matrix: { menu: 2.6, workspace: 1.8 },
+  glacial: { menu: 2.2, workspace: 1.5 },
+  gameboy: { menu: 1.5, workspace: 0.8 },
+  steampunk: { menu: 2, workspace: 1.3 },
 };
 const CHANT_VOLUME = 1;
 const HUM_VOLUME = 0.045;

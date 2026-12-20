@@ -2,7 +2,9 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import bustUrl from "../assets/bust.webp";
 import { useTheme } from "../components/Logo.tsx";
 import { goTo, isAway, onThemeChange, type ThemeId } from "../themes.ts";
+import { Gear } from "./Gear.tsx";
 import { Hand } from "./Hand.tsx";
+import { Icicles } from "./Icicles.tsx";
 import { Notey } from "./Notey.tsx";
 import { Quiz } from "./Quiz.tsx";
 import { between, vars } from "./random.ts";
@@ -37,13 +39,16 @@ interface Egg {
 }
 
 /** The more a surprise asks of people, the less often it comes: sweets just fall, a quiz wants an answer. */
-const EGGS: Record<ThemeId, Egg> = {
+const EGGS: Partial<Record<ThemeId, Egg>> = {
   kitty: { Show: Sweets, seconds: 18.5, first: [20, 45], pause: [80, 180] },
   country: { Show: Tumbleweed, seconds: 14, first: [45, 100], pause: [200, 400] },
   vaporwave: { Show: Bust, seconds: 22, first: [60, 120], pause: [300, 600] },
   goth: { Show: Hand, first: [80, 160], pause: [420, 840], still: true },
   xp: { Show: Notey, first: [90, 180], pause: [600, 1080], still: true },
   matrix: { Show: Quiz, first: [240, 480], pause: [1080, 2100], still: true },
+  glacial: { Show: Icicles, first: [30, 60], pause: [180, 360] },
+  steampunk: { Show: Gear, first: [45, 100], pause: [240, 480] },
+  // GameBoy's does not pop up: it waits in the settings.
 };
 
 const motion = matchMedia("(prefers-reduced-motion: reduce)");
@@ -84,6 +89,6 @@ export function Eggs() {
   const isStill = useSyncExternalStore(onMotionChange, () => motion.matches);
   const isElsewhere = useSyncExternalStore(onThemeChange, isAway);
   const egg = EGGS[theme.id];
-  if (!isOn || isElsewhere || (isStill && !egg.still)) return null;
+  if (!egg || !isOn || isElsewhere || (isStill && !egg.still)) return null;
   return <Visits key={theme.id} egg={egg} />; // the key drops the last theme's timers and pictures
 }

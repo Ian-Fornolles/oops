@@ -6,6 +6,9 @@ export const THEMES = [
   { id: "country", name: "Country", icon: ["252d30", "eda65f"] },
   { id: "vaporwave", name: "Vaporwave", icon: ["2a1260", "ff7ad9"] },
   { id: "matrix", name: "Matrix", icon: ["021006", "3dff7c"] },
+  { id: "glacial", name: "Glacial", icon: ["1f6f94", "e8f1f5"] },
+  { id: "gameboy", name: "GameBoy", icon: ["0f380f", "9bbc0f"] },
+  { id: "steampunk", name: "Steampunk", icon: ["2c1d14", "d4af37"] },
 ] as const;
 
 export type Theme = (typeof THEMES)[number];
@@ -24,8 +27,8 @@ export function onThemeChange(listener: () => void) {
   return () => void listeners.delete(listener);
 }
 
-/** The 3D places that can cover the site: the hidden White Noise theme, and the one behind Vaporwave's statue. */
-export type Place = "white-noise" | "dream";
+/** The places that can cover the site: the hidden White Noise theme, the one behind Vaporwave's statue, and GameBoy's game. */
+export type Place = "white-noise" | "dream" | "blocks";
 let place: Place | null = null;
 /** Where the visitor is, if not on the site itself. It is never remembered. */
 export const currentPlace = () => place;

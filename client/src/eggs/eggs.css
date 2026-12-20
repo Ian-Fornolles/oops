@@ -147,3 +147,33 @@
   .notey, .notey *, .quiz, .hand *, .hand-gift { animation: none !important; transition: none !important; }
   .hand-gift { display: none; }
 }
+
+/* ---------------------------------------------------------------------------- Glacial: the icicles */
+.icicle, .loose-gear { border: 0 !important; background: none !important; box-shadow: none !important; }
+/* Under the bar, so that what opens from it is not behind ice. */
+.egg.icicles { z-index: 6; }
+:root[data-theme] .egg button.icicle {
+  position: absolute; display: block; padding: 0; translate: -50% 0; transform-origin: 50% 0; pointer-events: none; cursor: pointer;
+  animation: icicle-grow var(--grow) cubic-bezier(0.3, 0.5, 0.6, 1) var(--wait) both, icicle-loosen 0.14s linear var(--late) 10 alternate;
+}
+.icicle svg { display: block; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 2px 3px #1b587859); }
+.icicle path:first-of-type { pointer-events: visiblePainted; }
+.icicle:hover svg { filter: drop-shadow(0 0 6px #6dbad6) brightness(1.06); }
+:root[data-theme] .egg button.icicle.falling { animation: icicle-fall 0.62s cubic-bezier(0.5, 0, 0.9, 0.6) both; }
+.icicle-drip { position: absolute; left: calc(50% - 2px); bottom: -2px; width: 5px; height: 7px; border-radius: 50% 50% 50% 50% / 70% 70% 35% 35%; background: #8fcfe6; box-shadow: inset 1px 1px #fff; opacity: 0; animation: icicle-drip 3.6s ease-in calc(var(--wait) + 5s) infinite; }
+.falling .icicle-drip { display: none; }
+@keyframes icicle-grow { from { scale: 0.25 0; } 12% { scale: 0.6 0.08; } to { scale: 1; } }
+@keyframes icicle-loosen { from { rotate: -1.6deg; } to { rotate: 1.6deg; } }
+@keyframes icicle-fall { to { translate: -50% var(--drop); } }
+@keyframes icicle-drip { 0%, 40% { opacity: 0; scale: 0.2; translate: 0 0; } 60% { opacity: 1; scale: 1; translate: 0 0; } 100% { opacity: 0; translate: 0 240px; } }
+.ice-burst { position: absolute; }
+.ice-burst i { position: absolute; left: 0; width: 8px; height: var(--long); margin-left: -4px; background: linear-gradient(100deg, #f6fdff 45%, #7cc0da); clip-path: polygon(50% 0, 100% 60%, 35% 100%, 0 35%); animation: shard-x var(--time) ease-out both, shard-y var(--time) both; }
+@keyframes shard-x { to { transform: translateX(var(--dx)) rotate(var(--spin)); } }
+@keyframes shard-y { 30% { translate: 0 var(--up); animation-timing-function: ease-in; } 70% { opacity: 1; } to { translate: 0 170px; opacity: 0; } }
+
+/* ------------------------------------------------------------------------- Steampunk: the loose gear */
+:root[data-theme] .egg button.loose-gear { position: absolute; left: 0; top: 0; display: block; padding: 0; border-radius: 50%; pointer-events: auto; cursor: grab; touch-action: none; user-select: none; }
+:root[data-theme] .egg button.loose-gear:active { cursor: grabbing; }
+.loose-gear img { display: block; width: 100%; height: 100%; rotate: var(--turn, 0rad); pointer-events: none; }
+.loose-gear { filter: drop-shadow(0 5px 6px #0a0502b3); }
+.loose-gear:hover { filter: drop-shadow(0 0 9px #ffc25a); }

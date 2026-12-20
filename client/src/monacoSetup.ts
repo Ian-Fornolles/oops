@@ -217,10 +217,116 @@ editor.defineTheme("matrix", {
   },
 });
 
+editor.defineTheme("glacial", {
+  base: "vs",
+  inherit: true,
+  rules: [
+    { token: "keyword", foreground: "0b4f8a", fontStyle: "bold" },
+    { token: "string", foreground: "0f6152" },
+    { token: "number", foreground: "8a3d12" },
+    { token: "comment", foreground: "54687a" },
+    { token: "annotation", foreground: "5b3fa0" },
+  ],
+  colors: {
+    "editor.background": "#00000000",
+    "editorGutter.background": "#00000000",
+    "editorStickyScroll.background": "#eef5f9",
+    "editorStickyScrollGutter.background": "#eef5f9",
+    "editor.foreground": "#1e2f3d",
+    "editor.lineHighlightBackground": "#1f6f9417",
+    "editor.lineHighlightBorder": "#00000000",
+    "editor.selectionBackground": "#a9cfe6",
+    "editorLineNumber.foreground": "#566b7e",
+    "editorLineNumber.activeForeground": "#1e2f3d",
+    "editorCursor.foreground": "#0b4f8a",
+    "editorWidget.background": "#eef5f9",
+    "editorWidget.border": "#8fa8c4",
+    "editorSuggestWidget.foreground": "#1e2f3d",
+    "editorSuggestWidget.selectedBackground": "#c3d8ea",
+    "editorSuggestWidget.selectedForeground": "#1e2f3d",
+    "editorSuggestWidget.highlightForeground": "#0b4f8a",
+    "editorSuggestWidget.focusHighlightForeground": "#0b4f8a",
+    "editorBracketHighlight.foreground1": "#1e2f3d",
+    "editorBracketHighlight.foreground2": "#1f6f94",
+    "editorBracketHighlight.foreground3": "#5b3fa0",
+  },
+});
+
+editor.defineTheme("gameboy", {
+  base: "vs-dark",
+  inherit: true,
+  // The screen's darkest shade, with code told apart by how many dots are lit.
+  rules: [
+    { token: "keyword", foreground: "f0f8c0" },
+    { token: "string", foreground: "d3e85a" },
+    { token: "number", foreground: "c4f0a0" },
+    { token: "comment", foreground: "98b840" },
+    { token: "annotation", foreground: "f2c3d6" },
+  ],
+  colors: {
+    "editor.background": "#00000000",
+    "editorGutter.background": "#00000000",
+    "editorStickyScroll.background": "#0f380f",
+    "editorStickyScrollGutter.background": "#0f380f",
+    "editor.foreground": "#b4d42a",
+    "editor.lineHighlightBackground": "#9bbc0f21",
+    "editor.lineHighlightBorder": "#00000000",
+    "editor.selectionBackground": "#30623099",
+    "editorLineNumber.foreground": "#7fa02a",
+    "editorLineNumber.activeForeground": "#b4d42a",
+    "editorCursor.foreground": "#e0f8a0",
+    "editorWidget.background": "#0f380f",
+    "editorWidget.border": "#8bac0f",
+    "editorSuggestWidget.foreground": "#b4d42a",
+    "editorSuggestWidget.selectedBackground": "#306230",
+    "editorSuggestWidget.selectedForeground": "#f0f8c0",
+    "editorSuggestWidget.highlightForeground": "#f0f8c0",
+    "editorSuggestWidget.focusHighlightForeground": "#ffffff",
+    "editorBracketHighlight.foreground1": "#b4d42a",
+    "editorBracketHighlight.foreground2": "#f0f8c0",
+    "editorBracketHighlight.foreground3": "#c4f0a0",
+  },
+});
+
+editor.defineTheme("steampunk", {
+  base: "vs-dark",
+  inherit: true,
+  rules: [
+    { token: "keyword", foreground: "f0a860", fontStyle: "bold" },
+    { token: "string", foreground: "b9cf8a" },
+    { token: "number", foreground: "8fd0c4" },
+    { token: "comment", foreground: "a98d68" },
+    { token: "annotation", foreground: "e6b3c0" },
+  ],
+  colors: {
+    "editor.background": "#00000000",
+    "editorGutter.background": "#00000000",
+    "editorStickyScroll.background": "#2c1d14",
+    "editorStickyScrollGutter.background": "#2c1d14",
+    "editor.foreground": "#f3e5ab",
+    "editor.lineHighlightBackground": "#d4af371c",
+    "editor.lineHighlightBorder": "#00000000",
+    "editor.selectionBackground": "#8a5a2a99",
+    "editorLineNumber.foreground": "#a58653",
+    "editorLineNumber.activeForeground": "#f3e5ab",
+    "editorCursor.foreground": "#f2cf6a",
+    "editorWidget.background": "#2c1d14",
+    "editorWidget.border": "#b87333",
+    "editorSuggestWidget.foreground": "#f3e5ab",
+    "editorSuggestWidget.selectedBackground": "#5a3820",
+    "editorSuggestWidget.selectedForeground": "#fff4cf",
+    "editorSuggestWidget.highlightForeground": "#f2b25e",
+    "editorSuggestWidget.focusHighlightForeground": "#ffd08a",
+    "editorBracketHighlight.foreground1": "#f3e5ab",
+    "editorBracketHighlight.foreground2": "#f2b25e",
+    "editorBracketHighlight.foreground3": "#8fd0c4",
+  },
+});
+
 const FALLBACKS = "'Cascadia Code', Consolas, 'SF Mono', Menlo, monospace";
 
-/** Matrix writes code in the font of its rain, with a terminal's block for a cursor. Country has a typewriter. */
-const FONTS: Partial<Record<ThemeId, string>> = { matrix: "M PLUS 1 Code", country: "Courier Prime" };
+/** Matrix writes code in the font of its rain, with a terminal's block for a cursor. Country and Steampunk have a typewriter. */
+const FONTS: Partial<Record<ThemeId, string>> = { matrix: "M PLUS 1 Code", country: "Courier Prime", glacial: "JetBrains Mono", steampunk: "Courier Prime" };
 const themeOptions = (): editor.IEditorOptions => {
   const { id } = currentTheme();
   const isTerminal = id === "matrix";
