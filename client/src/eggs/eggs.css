@@ -179,19 +179,7 @@
 .loose-gear:hover { filter: drop-shadow(0 0 9px #ffc25a); }
 
 /* ------------------------------------------------------------------------------ Ukiyo-e: the sea */
-.sea { position: absolute; left: 0; bottom: 0; height: var(--tall); animation: sea-roll 15s linear both; will-change: transform; }
-.sea.far { filter: brightness(0.82) saturate(0.85); }
-.sea-swell { display: flex; animation: sea-rise 15s ease-in-out both; will-change: transform; }
-.sea-swell img { flex: none; margin-right: -1px; }
-@keyframes sea-roll { from { transform: translateX(calc(var(--travel) * -1)); } to { transform: none; } }
-@keyframes sea-rise {
-  from, to { transform: translateY(104%); }
-  22% { transform: translateY(0); }
-  36% { transform: translateY(9%); }
-  50% { transform: translateY(1%); }
-  64% { transform: translateY(9%); }
-  78% { transform: translateY(2%); }
-}
+.sea { position: absolute; inset: 0; width: 100%; height: 100%; }
 
 /* ------------------------------------------------------------------------- Blueprint: models on strings */
 .ceiling { position: absolute; inset: 0; overflow: hidden; }

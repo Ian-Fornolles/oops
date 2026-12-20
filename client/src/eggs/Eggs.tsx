@@ -10,6 +10,7 @@ import { Notey } from "./Notey.tsx";
 import { Quiz } from "./Quiz.tsx";
 import { between, vars } from "./random.ts";
 import { Sweets } from "./Sweets.tsx";
+import { SEA_SECONDS } from "./sea.ts";
 import { eggSwitch } from "./switches.ts";
 import { Tumbleweed } from "./Tumbleweed.tsx";
 import { Waves } from "./Waves.tsx";
@@ -50,7 +51,7 @@ const EGGS: Partial<Record<ThemeId, Egg>> = {
   matrix: { Show: Quiz, first: [240, 480], pause: [1080, 2100], still: true },
   glacial: { Show: Icicles, first: [30, 60], pause: [180, 360] },
   steampunk: { Show: Gear, first: [45, 100], pause: [240, 480] },
-  ukiyoe: { Show: Waves, seconds: 18, first: [40, 90], pause: [240, 480] },
+  ukiyoe: { Show: Waves, seconds: SEA_SECONDS, first: [40, 90], pause: [240, 480] },
   blueprint: { Show: Mobiles, seconds: MOBILE_SECONDS, first: [30, 70], pause: [200, 420] },
   // GameBoy's does not pop up: it waits in the settings.
 };

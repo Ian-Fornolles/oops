@@ -17,7 +17,7 @@ const Bow = () => (
   </svg>
 );
 
-/** Themes whose logo is a drawing. The letters in them are outlines of Germania One, Elsie Swash Caps, Potta One and Chakra Petch. */
+/** Themes whose logo is a drawing. The letters in them are outlines of Germania One, Elsie Swash Caps, Yuji Mai, Yuji Boku and Chakra Petch. */
 const DRAWN: Partial<Record<ThemeId, string>> = { glacial: glacialUrl, steampunk: steampunkUrl, ukiyoe: ukiyoeUrl, blueprint: blueprintUrl };
 
 const SECRET_CLICKS = 20;

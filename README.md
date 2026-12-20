@@ -183,7 +183,7 @@ Glacial, GameBoy, Steampunk, Ukiyo-e and Blueprint have no sound files: `synths.
 | Glacial | Icicles that slowly form along the top. Click to break them, or they fall |
 | GameBoy | Nothing pops up: the tiny handheld in the settings opens a falling blocks game (`client/src/blocks`), with keys, buttons or swipes |
 | Steampunk | A loose gear rolls by. It can be picked up and thrown |
-| Ukiyo-e | The sea of the print rises and rolls across the page |
+| Ukiyo-e | An ink-drawn sea rises, and a great wave curls over Mount Fuji and breaks |
 | Blueprint | Home-made models are let down on strings. They can be flicked |
 
 Blueprint's models, and those on the admins' theme buttons, are drawn by the small 3D kit in `client/src/papercraft`.
