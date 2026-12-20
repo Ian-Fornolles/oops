@@ -20,6 +20,8 @@ const listeners = new Set<() => void>();
 let current: Theme = THEMES.find((theme) => theme.id === localStorage.getItem(KEY)) ?? THEMES[0];
 
 export const currentTheme = () => current;
+/** Whether this visitor has ever clicked the logo. */
+export const hasChangedTheme = () => localStorage.getItem(KEY) !== null;
 export const nextTheme = () => THEMES[(THEMES.indexOf(current) + 1) % THEMES.length];
 
 export function onThemeChange(listener: () => void) {

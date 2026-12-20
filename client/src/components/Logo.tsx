@@ -1,7 +1,7 @@
 import { useRef, useSyncExternalStore } from "react";
 import glacialUrl from "../assets/glacial-logo.svg";
 import steampunkUrl from "../assets/steampunk-logo.svg";
-import { changeTheme, currentTheme, nextTheme, onThemeChange, type ThemeId } from "../themes.ts";
+import { changeTheme, currentTheme, hasChangedTheme, nextTheme, onThemeChange, type ThemeId } from "../themes.ts";
 
 export const useTheme = () => useSyncExternalStore(onThemeChange, currentTheme);
 
@@ -46,6 +46,7 @@ export function Logo({ onSecret }: { onSecret?(): void }) {
         <><span className="logo-o">{theme.id === "goth" ? "oo" : <><span>O</span><span>O</span></>}</span>Ps<span className="logo-mark">!</span></>
       )}
       {theme.id === "kitty" && <Bow />}
+      {!hasChangedTheme() && <span className="logo-tag">Click Me</span>}
     </button>
   );
 }
