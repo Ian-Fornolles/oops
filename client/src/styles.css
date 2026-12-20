@@ -426,7 +426,10 @@ body::before {
 :root[data-theme="matrix"] body::before { background: radial-gradient(#04210e, #010602 75%); }
 :root[data-theme="glacial"] body::before { background-image: url("./assets/glacial.webp"); }
 :root[data-theme="gameboy"] body::before { background-image: url("./assets/gameboy.png"); image-rendering: pixelated; }
-:root[data-theme="ukiyoe"] body::before { background-image: url("./assets/ukiyoe.webp"); background-position: 30% 50%; }
+/* The print is at the right of its picture, in full height. What was added at its left is there for wide windows, under the sign-in card. */
+:root[data-theme="ukiyoe"] body::before { background-image: url("./assets/ukiyoe.webp"); background-position: 100% 40%; }
+@media (max-aspect-ratio: 3/2) { :root[data-theme="ukiyoe"] body::before { background-position: 70% 50%; } }
+@media (max-aspect-ratio: 1/1) { :root[data-theme="ukiyoe"] body::before { background-position: 60% 50%; } }
 :root[data-theme="blueprint"] body::before { background-image: url("./assets/blueprint.webp"); }
 /* scenery.ts lets steam out of its chimneys, so this position is there too. */
 :root[data-theme="steampunk"] body::before { background-image: url("./assets/steampunk.webp"); background-position: 80% 50%; image-rendering: pixelated; }
@@ -439,9 +442,10 @@ body::before {
 }
 .background.ready { opacity: 1; }
 /* On computer and tablet shapes the whole picture shows, stretched a little to fit. Goth's, whose
-   skull would look wrong, is cropped instead, and so is everything on phones and very wide screens. */
+   skull would look wrong, is cropped instead, and so is everything on phones and very wide screens.
+   Ukiyo-e's is wide enough to fit without either. */
 @media (min-aspect-ratio: 13/10) and (max-aspect-ratio: 9/4) {
-  :root:not([data-theme="goth"]) body::before { background-size: 100% 100%; }
+  :root:not([data-theme="goth"], [data-theme="ukiyoe"]) body::before { background-size: 100% 100%; }
   :root:not([data-theme="goth"]) .background { object-fit: fill; }
 }
 /* Where it is cropped, the cactus stays in view. */
@@ -536,9 +540,6 @@ input::placeholder { color: var(--placeholder); }
 
 /* Beside the skull when there is room, not over it. */
 @media (min-width: 960px) { .landing { justify-items: start; padding-left: 4vw; } .card { width: min(400px, 33vw); } }
-
-/* The wave is on the left of its picture, so there the card keeps to the right. */
-@media (min-width: 960px) { :root[data-theme="ukiyoe"] .landing { justify-items: end; padding: 24px 4vw; } }
 
 /* The logo, which changes the theme */
 button.logo, .card h1 button.logo { position: relative; display: inline-block; padding: 0; border: 0; background-color: transparent; }
