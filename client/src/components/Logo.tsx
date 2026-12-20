@@ -1,6 +1,7 @@
 import { useRef, useSyncExternalStore } from "react";
-import gearUrl from "../assets/gear-brass.webp";
-import { changeTheme, currentTheme, nextTheme, onThemeChange } from "../themes.ts";
+import glacialUrl from "../assets/glacial-logo.svg";
+import steampunkUrl from "../assets/steampunk-logo.svg";
+import { changeTheme, currentTheme, nextTheme, onThemeChange, type ThemeId } from "../themes.ts";
 
 export const useTheme = () => useSyncExternalStore(onThemeChange, currentTheme);
 
@@ -14,11 +15,8 @@ const Bow = () => (
   </svg>
 );
 
-const Flake = () => (
-  <svg className="logo-flake" viewBox="-20 -20 40 40" fill="none" stroke="#2f86aa" strokeWidth={3.4} strokeLinecap="round" aria-hidden="true">
-    {[0, 60, 120].map((turn) => <path key={turn} transform={`rotate(${turn})`} d="M0 -17V17M-5 -14l5 5 5-5M-5 14l5-5 5 5" />)}
-  </svg>
-);
+/** Themes whose logo is a drawing. The letters in them are outlines of Germania One and Elsie Swash Caps. */
+const DRAWN: Partial<Record<ThemeId, string>> = { glacial: glacialUrl, steampunk: steampunkUrl };
 
 const SECRET_CLICKS = 20;
 const SECRET_PAUSE_MS = 10_000;
@@ -43,11 +41,11 @@ export function Logo({ onSecret }: { onSecret?(): void }) {
       title={`Theme: ${theme.name}. Click for ${nextTheme().name}.`}
       onClick={click}
     >
-      {/* Blackletter capital Os look like Ds, so that theme has lowercase ones drawn larger. */}
-      <span className="logo-o">{theme.id === "goth" ? "oo" : <><span>O</span><span>O</span></>}</span>Ps<span className="logo-mark">!</span>
+      {DRAWN[theme.id] ? <img className="logo-drawn" src={DRAWN[theme.id]} alt="" /> : (
+        // Blackletter capital Os look like Ds, so that theme has lowercase ones drawn larger.
+        <><span className="logo-o">{theme.id === "goth" ? "oo" : <><span>O</span><span>O</span></>}</span>Ps<span className="logo-mark">!</span></>
+      )}
       {theme.id === "kitty" && <Bow />}
-      {theme.id === "glacial" && <Flake />}
-      {theme.id === "steampunk" && <img className="logo-gear" src={gearUrl} alt="" />}
     </button>
   );
 }

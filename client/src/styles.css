@@ -233,7 +233,7 @@
   --shadow: #2b5d7a40;
   --page: #cfe6ee;
   --mono: "JetBrains Mono", "Cascadia Code", Consolas, "SF Mono", Menlo, monospace;
-  --title: "Exo 2", "JetBrains Mono", sans-serif;
+  --title: "JetBrains Mono", sans-serif;
   color-scheme: light;
 }
 
@@ -319,7 +319,7 @@
   --page: #1e140d;
   --mono: "Courier Prime", "Courier New", Courier, monospace;
   --ui: "Special Elite", "Courier Prime", "Courier New", monospace;
-  --title: "Cinzel", "Times New Roman", serif;
+  --title: "Special Elite", serif;
   color-scheme: dark;
   font-size: 14px;
 }
@@ -479,12 +479,11 @@ button.logo:active { translate: 1px 1px; }
 :root[data-theme="matrix"] .logo { font-weight: 700; letter-spacing: -0.04em; color: transparent; background-image: linear-gradient(#0c6b2e 15%, #2bea6b 60%, #a5ffc1 88%); background-clip: text; filter: drop-shadow(0 0 0.12em #2bea6b99); }
 :root[data-theme="matrix"] .logo-mark { color: #f4fff6; }
 
-/* Clear ice: one soft fade from pale to deep blue. */
-:root[data-theme="glacial"] .logo { font-weight: 700; letter-spacing: -0.01em; color: transparent; background-image: linear-gradient(#58aecb 15%, #1f6f94 60%, #164f6d); background-clip: text; }
-:root[data-theme="glacial"] button.logo:is(*, :hover) { filter: drop-shadow(0 1px 0 #ffffffcc); }
-.logo-flake { position: absolute; right: -0.44em; top: -0.16em; width: 0.46em; height: auto; overflow: visible; }
-:root[data-theme="glacial"] .toolbar .logo { margin-right: 18px; }
-.toolbar .logo-flake { right: -0.5em; top: -0.12em; }
+/* Glacial's and Steampunk's logos are drawings. */
+.logo-drawn { display: block; width: auto; height: min(98px, 19.5vw); filter: drop-shadow(0 3px 4px #0003); }
+.toolbar .logo:has(.logo-drawn) { margin-block: 0; }
+.toolbar .logo-drawn { height: 40px; }
+.phone .toolbar .logo-drawn { height: 36px; }
 
 /* The right letter in the right number of pixels, with a block of shadow. */
 :root[data-theme="gameboy"] .card h1 { font-size: 48px; }
@@ -493,17 +492,6 @@ button.logo:active { translate: 1px 1px; }
 :root[data-theme="gameboy"] .toolbar .logo { font-size: 24px; text-shadow: 0.125em 0.125em 0 #306230; }
 :root[data-theme="gameboy"] .phone .toolbar .logo { font-size: 16px; }
 @media (max-width: 480px) { :root[data-theme="gameboy"] .card h1 { font-size: 40px; } }
-
-/* Plain polished brass. */
-:root[data-theme="steampunk"] .logo { font-weight: 700; letter-spacing: 0.01em; color: transparent; background-image: linear-gradient(#fbe7a4 18%, #d4af37 55%, #b98a30 85%); background-clip: text; }
-:root[data-theme="steampunk"] button.logo:is(*, :hover) { filter: drop-shadow(0 2px 2px #0a0502b3); }
-:root[data-theme="steampunk"] .card h1 { font-size: 62px; }
-:root[data-theme="steampunk"] .toolbar .logo { margin-right: 20px; font-size: 27px; }
-:root[data-theme="steampunk"] .phone .toolbar .logo { margin-right: 12px; font-size: 21px; }
-@media (max-width: 480px) { :root[data-theme="steampunk"] .card h1 { font-size: 50px; } }
-.logo-gear { position: absolute; right: -0.52em; top: -0.1em; width: 0.52em; animation: logo-gear 14s linear infinite; }
-@keyframes logo-gear { to { rotate: 1turn; } }
-@media (prefers-reduced-motion: reduce) { .logo-gear { animation: none; } }
 
 /* Its workspace is a terminal: lit edges, square prompts, and lines across the glass. */
 :root[data-theme="matrix"] :is(.toolbar, .explorer, .console, .card, .settings-panel) { text-shadow: 0 0 7px #2bea6b59; }

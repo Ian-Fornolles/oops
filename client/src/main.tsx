@@ -1,10 +1,8 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import "@fontsource/cinzel/latin-700.css";
 import "@fontsource/courier-prime/latin-400.css";
 import "@fontsource/courier-prime/latin-700.css";
 import "@fontsource/departure-mono/latin-400.css";
-import "@fontsource/exo-2/latin-700.css";
 import "@fontsource/jacquard-24/latin-400.css";
 import "@fontsource/jetbrains-mono/latin-400.css";
 import "@fontsource/jetbrains-mono/latin-700.css";

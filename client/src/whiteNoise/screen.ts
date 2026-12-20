@@ -64,7 +64,12 @@ export function startPagePicture(): THREE.CanvasTexture {
     pen.fillStyle = colour("--muted");
     for (const [x, y, w, h] of where(".lead, .landing .field > span, .landing .recent li span")) pen.fillRect(x, y + h * 0.4, w * 0.8, 1.5);
     pen.fillStyle = { xp: "#1d52c4", kitty: "#ff6fa5", goth: "#e6e2d8", country: "#b5561c", vaporwave: "#ff8be6", matrix: "#3dff7c", glacial: "#1f6f94", gameboy: "#0f380f", steampunk: "#d4af37" }[id];
+    const drawn = document.querySelector<HTMLImageElement>(".logo-drawn");
     for (const [x, y, w, h] of where(".logo")) {
+      if (drawn?.complete) {
+        pen.drawImage(drawn, x, y, w, h);
+        continue;
+      }
       pen.font = `${id === "goth" ? 400 : 800} ${h * 0.8}px ${style.getPropertyValue("--title")}`;
       pen.fillText("OOPs!", x, y + h * 0.8, w);
     }
