@@ -170,7 +170,7 @@ Clicking the logo moves to the next theme: Windows XP (the one new visitors get)
 - key sounds, in `client/src/sounds.ts`
 - a small surprise that turns up now and then, in `client/src/eggs`. `Eggs.tsx` says how often: the more it asks of people, the rarer it is
 
-Glacial, GameBoy, Steampunk, Ukiyo-e and Blueprint have no sound files: `synths.ts` makes their key, button, Run and Clear sounds, and `music.ts` composes their background music in the browser.
+Glacial, GameBoy, Steampunk, Ukiyo-e and Blueprint have no sound files: `synths.ts` makes their key, button, Run and Clear sounds, and `music.ts` composes their background music in the browser. Ukiyo-e's is a new piece for koto in the manner of the 17th-century danmono, in hirajoshi tuning, with surf, a temple bell and a bush warbler.
 
 | Theme | Surprise |
 | --- | --- |

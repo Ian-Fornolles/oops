@@ -290,48 +290,197 @@ const workshop: Write = (audio, to, period) => {
   });
 };
 
-// ------------------------------------------------------------ Ukiyo-e: a koto beside a stream, and a bamboo fountain
+// ------------------------------------------------------------ Ukiyo-e: a koto by the sea, as in Hokusai's day
 
-const PLUCK = 0.5;
-/** Four-second phrases in an old Japanese scale (D, E flat, G, A, B flat): when each string is plucked, and which. */
-const KOTO: [number, number][][] = [
-  [[0, 62], [1, 69], [2, 70], [3, 69], [5, 67]],
-  [[0, 63], [1, 62], [3, 57], [4, 62]],
-  [[0, 67], [1, 69], [1.5, 70], [2, 69], [3, 67], [4, 63], [6, 62]],
-  [[0, 55], [2, 62], [3, 63], [4, 62]],
-  [[0, 74], [1.5, 75], [2, 74], [3, 70], [4, 69], [6, 67]],
-  [[0, 69], [1, 70], [2, 69], [3, 63], [4, 62]],
-  [[0, 62], [0.5, 63], [1, 67], [1.5, 69], [2, 70], [2.5, 74], [4, 75], [5, 74]],
-  [[0, 70], [1, 69], [2, 63], [3, 62], [5, 57]],
-  [[0, 50], [0.15, 57], [0.3, 62], [3, 69], [4, 70]],
-  [[0, 74], [2, 70], [3, 69], [4, 67], [5, 69]],
-  [[0, 63], [1, 67], [2, 69], [4, 63], [5, 62]],
-  [[1, 57], [2, 58], [3, 57], [5, 55]],
-  [[0, 69], [0.5, 70], [1, 69], [2, 74], [3, 75], [4, 79], [6, 74]],
-  [[0, 75], [1, 74], [2, 70], [3, 69], [4, 63]],
-  [[0, 62], [1, 63], [2, 62], [4, 57], [5, 55]],
-  [[0, 50], [0.15, 57], [0.3, 62], [0.45, 69]],
+/**
+ * The thirteen strings of a koto in hirajoshi, the tuning Yatsuhashi Kengyo made the standard in the 17th century.
+ * The first string sounds the same as the fifth.
+ */
+const STRINGS = [62, 55, 57, 58, 62, 63, 67, 69, 70, 74, 75, 79, 81];
+/** What the left hand does to a string: press it before plucking or after, or pull it slack for a moment. */
+type Left = "" | "press" | "after" | "pull";
+type Pluck = [beat: number, string: number, left?: Left, force?: number];
+
+/** Two strings with one stroke of the finger. */
+const sweep = (beat: number, low: number): Pluck[] => [[beat, low, "", 0.9], [beat + 0.07, low + 1, "", 1]];
+/** Two strings an octave apart, pinched between thumb and finger. */
+const pinch = (beat: number, low: number, high: number): Pluck[] => [[beat, low, "", 0.8], [beat, high, "", 0.9]];
+/** The old pattern of danmono: forefinger twice, middle finger twice, and the thumb answers. */
+const kakezume = (beat: number, low: number, high: number): Pluck[] => [[beat, low + 2], [beat + 0.5, low + 3], [beat + 1, low], [beat + 1.5, low + 1], [beat + 2, high, "", 1.1]];
+/** Kororin: the thumb falls over three strings. */
+const kororin = (beat: number, high: number): Pluck[] => [[beat, high], [beat + 0.75, high - 1, "", 0.7], [beat + 1, high - 2, "", 0.9]];
+/** Sararin: a shiver on the top strings, and then down over the others like water. */
+const sararin = (beat: number): Pluck[] => [
+  ...[0, 0.14, 0.27, 0.39, 0.5].map((b, i): Pluck => [beat + b, 13 - (i % 2), "", 0.4 + i * 0.05]),
+  ...[11, 10, 9, 8, 7, 6].map((string, i): Pluck => [beat + 1 + i * 0.13, string, "", 0.62 - i * 0.04]),
 ];
-const STRING: [number, number][] = [[2, 0.5], [3, 0.3], [4.01, 0.16], [5.02, 0.1], [7.05, 0.05]];
 
-const garden: Write = (audio, to, period) => {
-  const noise = noiseOf(audio, 5.3, 17);
-  bed(audio, to, noise, period, 0.05, 900, { by: 0.35, times: 9, phase: 0 }); // the stream
-  const air = echo(audio, to, 0.44, 0.26);
-  const roll = dice(23);
-  KOTO.forEach((phrase, i) => {
-    const start = i * 8 * PLUCK;
-    // Hands are never quite on time.
-    for (const [beat, midi] of phrase) strike(audio, air, start + beat * PLUCK + 0.02 + roll(0, 0.03), hz(midi), 0.11 * roll(0.8, 1.1), midi < 60 ? 3.6 : 2.5, STRING, (midi - 64) / 40);
-    strike(audio, air, start + 0.02, hz(i % 4 === 3 ? 43 : 38), 0.07, 4, STRING, -0.2);
-    // Water drips all the time; the bamboo fills, tips and knocks.
-    for (let drop = 0; drop < 3; drop++) strike(audio, air, start + roll(0, 4), roll(1500, 2900), 0.008, 0.12, [], roll(-0.7, 0.7));
-    if (i % 4 === 1) {
-      burst(audio, to, noise, start + 2.2, 0.7, 0.05, "bandpass", 1500, 0.3);
-      strike(audio, air, start + 2.95, 392, 0.16, 0.3, [[2.18, 0.4], [4.1, 0.12]], 0.45);
-    }
-  });
+/**
+ * A dan of 52 beats like those of the danmono, the pieces for koto alone that were already classics then, and a closing one of 28.
+ * The tune is new. Four beats to a line.
+ */
+const DAN: Pluck[][] = [
+  [[0, 5, "", 1.1], [2, 9, "pull"]],
+  [[0, 8], [1, 7], [2, 8, "after"]],
+  [[0, 5], [1, 6], [1.5, 5], [2, 4], [3, 3]],
+  [...sweep(0, 1), [2, 10, "pull", 1.1]],
+  [...kororin(0, 10), [2, 7, "press"], [3, 8]],
+  [[0, 5], [1.5, 6], [2, 5], [3, 10]],
+  [...kakezume(0, 2, 7), [3, 8, "after"]],
+  [[0, 10], [0.5, 11], [1, 10], [2, 9], [2.5, 8], [3, 7]],
+  [...pinch(0, 5, 10), [1.5, 9], [2, 8, "press"], [3, 7]],
+  [...kakezume(0, 3, 8), [3, 10], [3.5, 11]],
+  [[0, 12, "", 1.1], [0.5, 11], [1, 10], [1.5, 9], ...kororin(2, 10)],
+  [...sararin(0), [2.5, 5], [3, 6], [3.5, 7]],
+  [[0, 8, "after"], [1, 7], [1.5, 6], ...sweep(2, 2), [3, 5]],
+  [...pinch(0, 3, 8), [1, 10], [1.5, 11], [2, 13, "", 1.1], [3, 12]],
+  [[0, 11, "pull"], [1, 10], [1.5, 9], [2, 8], [2.5, 7], [3, 6]],
+  [...kakezume(0, 2, 10), [2.5, 9], [3, 8], [3.5, 7]],
+  [[0, 6], [1, 5], [2, 4, "press"], [3, 5]],
+  [...sararin(0), [3, 8, "after"]],
+  [[0, 7], [1.5, 6], [2, 5, "pull"]],
+  [...sweep(0, 1), [2, 10, "", 0.8]],
+];
+const BEATS = DAN.length * 4;
+/** Beats a minute at each line: slow to begin with, pressing on, and holding back at the end, as a dan is played. */
+const PACES = DAN.map((_, i) => (i < 12 ? 50 + 26 * Math.sin((i / 12) * Math.PI * 0.5) : 76 - 30 * ((i - 12) / 7) ** 1.8));
+const LINES = PACES.reduce<number[]>((starts, pace) => [...starts, starts[starts.length - 1] + 240 / pace], [0]);
+const KOTO_SECONDS = LINES[DAN.length];
+/** When a beat falls, in seconds. */
+const beatAt = (beat: number) => {
+  const line = Math.min(DAN.length - 1, Math.floor(beat / 4));
+  return LINES[line] + ((beat - line * 4) * 60) / PACES[line];
 };
+
+/**
+ * A silk string struck by an ivory plectrum near the bridge, worked out as it really moves: a wave runs up and down it,
+ * and loses a little of its edge every time (the method of Karplus and Strong).
+ */
+function silkString(pitch: number, seed: number) {
+  const seconds = 5;
+  const samples = new Float32Array(seconds * RATE);
+  const roll = dice(seed);
+  // How much of its edge it loses: less on the short strings, which would go dull at once.
+  const soft = 0.24 - 0.17 * Math.min(1, pitch / 900);
+  const period = RATE / pitch - soft;
+  const whole = Math.floor(period - 0.2);
+  const rest = period - whole;
+  const pass = (1 - rest) / (1 + rest);
+  const keep = 0.001 ** (1 / (pitch * (6.2 - 3.4 * Math.min(1, pitch / 900))));
+  const line = new Float32Array(whole);
+  const near = Math.max(2, Math.round(whole * 0.11));
+  let smooth = 0;
+  const pluck = Float32Array.from({ length: whole }, () => (smooth += 0.62 * (roll(-1, 1) - smooth)));
+  // Where it is plucked, some overtones are missing.
+  for (let i = 0; i < whole; i++) line[i] = pluck[i] - 0.9 * pluck[(i + whole - near) % whole];
+  let [before, lastIn, lastOut] = [0, 0, 0];
+  for (let i = 0, at = 0; i < samples.length; i++) {
+    const now = line[at];
+    const worn = keep * ((1 - soft) * now + soft * before);
+    before = now;
+    const out = pass * worn + lastIn - pass * lastOut;
+    [lastIn, lastOut] = [worn, out];
+    line[at] = out;
+    at = (at + 1) % whole;
+    samples[i] = now;
+  }
+  let peak = 0;
+  for (const sample of samples) peak = Math.max(peak, Math.abs(sample));
+  const fade = RATE * 0.4;
+  for (let i = 0; i < samples.length; i++) samples[i] *= Math.min(1, (samples.length - i) / fade) / peak;
+  const buffer = new AudioBuffer({ numberOfChannels: 1, length: samples.length, sampleRate: RATE });
+  buffer.copyToChannel(samples, 0);
+  return buffer;
+}
+
+/** A wooden room open to the garden: a short, dark echo. */
+function woodenRoom(audio: BaseAudioContext, to: AudioNode) {
+  const into = audio.createGain();
+  const room = audio.createConvolver();
+  const heard = audio.createBuffer(2, RATE * 1.1, RATE);
+  for (let side = 0; side < 2; side++) {
+    const samples = heard.getChannelData(side);
+    const roll = dice(71 + side);
+    let dark = 0;
+    for (let i = 0; i < samples.length; i++) samples[i] = dark += 0.3 * (roll(-1, 1) * Math.exp(-i / (RATE * 0.19)) - dark);
+  }
+  room.buffer = heard;
+  const wet = audio.createGain();
+  wet.gain.value = 0.32;
+  // The body is a hollow trunk of paulownia, which hums along with these notes.
+  const trunk = audio.createBiquadFilter();
+  trunk.type = "peaking";
+  trunk.frequency.value = 260;
+  trunk.gain.value = 4;
+  const lid = audio.createBiquadFilter();
+  lid.type = "peaking";
+  lid.frequency.value = 1250;
+  lid.gain.value = 3;
+  into.connect(trunk).connect(lid).connect(to);
+  lid.connect(room).connect(wet).connect(to);
+  return into;
+}
+
+/** A temple bell far away: its tones do not quite agree, so it beats as it dies. */
+const BELL: [number, number][] = [[1.006, 0.8], [2.02, 0.5], [2.74, 0.35], [2.755, 0.3], [3.9, 0.14], [5.2, 0.06]];
+
+function seaside(): Write {
+  const strings = new Map<number, AudioBuffer>();
+  return (audio, to, period) => {
+    const noise = noiseOf(audio, 5.3, 17);
+    // Surf on the beach of Kanagawa, coming and going, and the wind in the pines behind it
+    bed(audio, to, noise, period, 0.034, 420, { by: 0.75, times: 11, phase: 0 });
+    bed(audio, to, noise, period, 0.01, 1500, { by: 0.7, times: 11, phase: -0.7 });
+    const air = woodenRoom(audio, to);
+    const roll = dice(23);
+    DAN.forEach((notes, line) => {
+      for (const [beat, string, left = "", force = 1] of notes) {
+        // Hands are never quite on time, nor quite as strong.
+        const at = beatAt(line * 4 + beat) + 0.03 + roll(0, 0.022);
+        const strength = force * roll(0.86, 1.08);
+        if (at < take.from || at >= take.until) continue;
+        let wave = strings.get(string);
+        if (!wave) strings.set(string, (wave = silkString(hz(STRINGS[string - 1]), 100 + string)));
+        const start = at - take.from;
+        const source = audio.createBufferSource();
+        source.buffer = wave;
+        const bend = source.playbackRate;
+        const up = 2 ** (2 / 12);
+        bend.setValueAtTime(left === "press" ? up : 1.004, start);
+        if (left !== "press") bend.linearRampToValueAtTime(1, start + 0.07);
+        if (left === "after") {
+          bend.setValueAtTime(1, start + 0.34);
+          bend.linearRampToValueAtTime(up, start + 0.46);
+          bend.setValueAtTime(up, start + 0.95);
+          bend.linearRampToValueAtTime(1, start + 1.15);
+        }
+        if (left === "pull") {
+          bend.setValueAtTime(1, start + 0.3);
+          bend.linearRampToValueAtTime(2 ** (-0.9 / 12), start + 0.48);
+          bend.linearRampToValueAtTime(1, start + 0.78);
+        }
+        const gain = audio.createGain();
+        gain.gain.value = 0.3 * strength;
+        // A softer stroke is a darker one.
+        const tone = audio.createBiquadFilter();
+        tone.type = "lowpass";
+        tone.frequency.value = 2600 + 4200 * Math.min(1, strength);
+        const pan = audio.createStereoPanner();
+        pan.pan.value = (string - 7) / 16;
+        source.connect(tone).connect(gain).connect(pan).connect(air);
+        source.start(start);
+        burst(audio, air, noise, at, 0.018, 0.05 * strength, "bandpass", 3100); // the ivory
+      }
+    });
+    for (const beat of [0, BEATS / 2]) strike(audio, to, beatAt(beat) + 1.2, 98, 0.05, 6, BELL, -0.55);
+    // A bush warbler in the garden: a long clear note, and then its flourish
+    for (const beat of [BEATS * 0.3, BEATS * 0.78]) {
+      const at = beatAt(beat);
+      play(audio, air, { at, seconds: 0.85, pitch: 1480, volume: 0.011, attack: 0.5, release: 0.12, side: 0.6 });
+      for (const [wait, pitch, seconds] of [[0.95, 2450, 0.07], [1.05, 3100, 0.09], [1.17, 2250, 0.16]]) play(audio, air, { at: at + wait, seconds, pitch, volume: 0.013, attack: 0.015, release: 0.04, side: 0.6 });
+    }
+  };
+}
 
 // ------------------------------------------------------------ Blueprint: a drawing office at night
 
@@ -365,6 +514,6 @@ export const PIECES = {
   glacial: { period: 64, record: () => compose(64, ice, 64) },
   gameboy: { period: 32 * 16 * STEP, record: () => compose(32 * 16 * STEP, chip) },
   steampunk: { period: WALTZ.length * 3 * BEAT, record: () => compose(WALTZ.length * 3 * BEAT, workshop) },
-  ukiyoe: { period: KOTO.length * 8 * PLUCK, record: () => compose(KOTO.length * 8 * PLUCK, garden) },
+  ukiyoe: { period: KOTO_SECONDS, record: () => compose(KOTO_SECONDS, seaside()) },
   blueprint: { period: 16 * 16 * TAP, record: () => compose(16 * 16 * TAP, office) },
 };

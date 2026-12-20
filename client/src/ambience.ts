@@ -1,7 +1,7 @@
 /**
  * The site's background sound, one per theme. Windows XP has bright early-2000s synths over a
  * summer meadow, Hello Kitty jazz piano in a café, Country folk songs of the Oregon Trail over
- * prairie crickets, Vaporwave a slowed-down tune in an empty mall, Matrix dark electronics with code trickling through them, Glacial wind and glass, GameBoy a chiptune, Steampunk a music box in a workshop, Ukiyo-e a koto in a garden with a stream, Blueprint a quiet drawing office at night (these five are written in music.ts), and Goth wind in cottonwood trees, with throat singing over it on the menu
+ * prairie crickets, Vaporwave a slowed-down tune in an empty mall, Matrix dark electronics with code trickling through them, Glacial wind and glass, GameBoy a chiptune, Steampunk a music box in a workshop, Ukiyo-e a koto in a house by the sea, Blueprint a quiet drawing office at night (these five are written in music.ts), and Goth wind in cottonwood trees, with throat singing over it on the menu
  * pages, made in the browser from oscillators. The hidden White Noise theme has only a faint hum.
  */
 import countryUrl from "./assets/country-music.mp3";
