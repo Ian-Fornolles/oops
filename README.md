@@ -186,7 +186,7 @@ Glacial, GameBoy, Steampunk, Ukiyo-e and Blueprint have no sound files: `synths.
 | Ukiyo-e | An ink-drawn sea rises, and a great wave curls over Mount Fuji and breaks |
 | Blueprint | Home-made models are let down on strings. They can be flicked |
 
-Blueprint's models, and those on the admins' theme buttons, are drawn by the small 3D kit in `client/src/papercraft`.
+Blueprint's models are drawn by the small 3D kit in `client/src/papercraft`. The pictures on the admins' theme buttons are in `client/src/assets/scenes`.
 
 The settings turn surprises off. People who ask their device for less motion get only those that keep still.
 

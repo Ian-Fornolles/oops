@@ -715,9 +715,12 @@ button.logo:active { translate: 1px 1px; }
 .visitors .left { color: var(--muted); }
 .themes { flex: 1; min-height: 0; overflow: auto; background: var(--bg); padding: 8px 12px 14px; }
 .themes p { color: var(--muted); font-size: 12px; padding-bottom: 8px; }
-.theme-models { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; }
-.theme-models .theme-model { flex-direction: column; gap: 2px; min-width: 0; padding: 6px 4px 7px; }
-.theme-model canvas { max-width: 100%; object-fit: contain; pointer-events: none; }
+.theme-scenes { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 8px; }
+/* The picture is the whole button, whatever the current theme does to buttons. */
+.theme-scenes .theme-scene.theme-scene { position: relative; display: block; width: 100%; min-width: 0; aspect-ratio: 3; padding: 0; overflow: hidden; }
+.theme-scene img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; transition: scale 0.5s ease-out; }
+.theme-scene:is(:hover, :focus-visible):not(:disabled) img { scale: 1.08; }
+.theme-scene span { position: absolute; left: 0; bottom: 0; padding: 3px 9px 4px; color: #fff; background: #000000b3; font-size: 12px; line-height: 1.2; }
 .backups { flex: 1; min-height: 0; overflow: auto; background: var(--bg); }
 .backups form { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--line); }
 .backups form input { width: 220px; background: var(--panel); }
